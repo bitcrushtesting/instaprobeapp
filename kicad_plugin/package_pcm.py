@@ -19,7 +19,7 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPOSITORY_URL = "https://github.com/Boernsman/instaprobeapp"
+REPOSITORY_URL = "https://github.com/bitcrushtesting/instaprobeapp"
 PLUGIN_FILES = ["plugin.json", "requirements.txt", "send_testpoints.py", "collect.py", "client.py"]
 ICONS = ["icons/instaprobe-24.png", "icons/instaprobe-48.png"]
 

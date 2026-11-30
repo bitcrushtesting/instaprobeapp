@@ -11,7 +11,7 @@ set(CMAKE_AUTORCC ON)
 
 option(INSTAPROBE_BUILD_TESTS "Build unit tests" ON)
 # Update check: GitHub "latest release" endpoint of the repository that publishes the app.
-set(INSTAPROBE_UPDATE_URL "https://api.github.com/repos/Boernsman/instaprobeapp/releases/latest"
+set(INSTAPROBE_UPDATE_URL "https://api.github.com/repos/bitcrushtesting/instaprobeapp/releases/latest"
     CACHE STRING "Release API endpoint for the update check (empty disables it)")
 
 # Svg: the icons are SVG; linking it makes deployment bundle the image plugin.

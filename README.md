@@ -1,7 +1,7 @@
 # Instaprobe
 
-[![CI](https://github.com/Boernsman/instaprobeapp/actions/workflows/ci.yml/badge.svg)](https://github.com/Boernsman/instaprobeapp/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Boernsman/instaprobeapp)](https://github.com/Boernsman/instaprobeapp/releases/latest)
+[![CI](https://github.com/bitcrushtesting/instaprobeapp/actions/workflows/ci.yml/badge.svg)](https://github.com/bitcrushtesting/instaprobeapp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/bitcrushtesting/instaprobeapp)](https://github.com/bitcrushtesting/instaprobeapp/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 Control software for the **instaprobe flying-probe in-circuit tester**.
@@ -47,7 +47,7 @@ It runs on Windows, macOS and Linux, interactively or headless.
 
 ## Download
 
-Get the latest release from the [Releases page](https://github.com/Boernsman/instaprobeapp/releases/latest):
+Get the latest release from the [Releases page](https://github.com/bitcrushtesting/instaprobeapp/releases/latest):
 
 | Platform | File |
 |----------|------|
@@ -162,7 +162,7 @@ Requirements:
 - CMake 3.21+, Ninja, `protoc`, and a C++20 compiler.
 
 ```sh
-git clone https://github.com/Boernsman/instaprobeapp.git
+git clone https://github.com/bitcrushtesting/instaprobeapp.git
 cd instaprobeapp
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=~/Qt/6.10.2/<platform>
 cmake --build build
