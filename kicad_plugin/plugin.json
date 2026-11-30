@@ -1,0 +1,21 @@
+{
+  "$schema": "https://go.kicad.org/api/schemas/v1",
+  "identifier": "com.bitcrushtesting.instaprobe",
+  "name": "Instaprobe",
+  "description": "Transfer test points from the PCB editor to the Instaprobe flying-probe tester",
+  "runtime": {
+    "type": "python"
+  },
+  "actions": [
+    {
+      "identifier": "send-testpoints",
+      "name": "Send test points to Instaprobe",
+      "description": "Send the selected footprints' pads, or all test points (TP* footprints and pads marked as test point), to the running Instaprobe application",
+      "show-button": true,
+      "scopes": ["pcb"],
+      "entrypoint": "send_testpoints.py",
+      "icons-light": ["icons/instaprobe-24.png", "icons/instaprobe-48.png"],
+      "icons-dark": ["icons/instaprobe-24.png", "icons/instaprobe-48.png"]
+    }
+  ]
+}

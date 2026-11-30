@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+  <id>com.bitcrushtesting.instaprobe</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Instaprobe</name>
+  <summary>Control software for the instaprobe flying-probe tester</summary>
+  <developer id="com.bitcrushtesting">
+    <name>Bitcrush QA FlexCo</name>
+  </developer>
+  <description>
+    <p>Imports test points from KiCad, generates continuity and isolation tests,
+    assigns them to one to four test heads, aligns the board with the head cameras
+    and runs the tests.</p>
+  </description>
+  <url type="homepage">https://bitcrushtesting.com</url>
+  <launchable type="desktop-id">com.bitcrushtesting.instaprobe.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+</component>

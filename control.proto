@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package instaprobe;
+
+// Request message to control the machine
+message ControlRequest {
+  string command = 1;
+  map<string, string> parameters =
+      2; // Additional parameters as key-value pairs
+}
+
+// Response message from the machine
+message ControlResponse {
+  bool success = 1;
+  string message = 2;
+  map<string, string> data = 3; // Data returned from the machine
+}

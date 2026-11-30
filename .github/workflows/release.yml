@@ -1,0 +1,188 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2025-2026 Bitcrush QA FlexCo
+#
+# Release: on a version tag (v1.2.3, or v1.2.3-rc1 for a pre-release), build
+# the installers for Windows, macOS and Linux plus the KiCad plugin package,
+# and publish them as a GitHub release.
+#
+#   1. Set project(instaprobe VERSION 1.2.3) in CMakeLists.txt and commit.
+#   2. git tag v1.2.3 && git push origin v1.2.3
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Tag must match the version in CMakeLists.txt
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^project\(instaprobe VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$tag" != "$version" ] && [[ "$tag" != "$version"-* ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match project version $version in CMakeLists.txt"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # v1.2.3-rc1 etc. are pre-releases; the app's update check ignores them.
+          [[ "$tag" == *-* ]] && echo "prerelease=true" >> "$GITHUB_OUTPUT" || echo "prerelease=false" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: ${{ matrix.name }}
+    needs: version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04          # oldest supported glibc for the AppImage
+            qt_host: linux
+            qt_arch: linux_gcc_64
+          - name: windows-x64
+            os: windows-2022
+            qt_host: windows
+            qt_arch: win64_msvc2022_64
+          - name: macos-universal
+            os: macos-14
+            qt_host: mac
+            qt_arch: clang_64
+            # Quoted: the ';' would otherwise end the shell command.
+            cmake_extra: '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0'
+    env:
+      # Optional macOS signing and notarization; skipped while unset.
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-build
+        with:
+          qt-host: ${{ matrix.qt_host }}
+          qt-arch: ${{ matrix.qt_arch }}
+
+      - name: Configure
+        shell: bash
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_extra }}
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Import signing certificate (macOS)
+        if: runner.os == 'macOS' && env.MACOS_CERTIFICATE != ''
+        env:
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p ci "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p ci "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k ci "$keychain"
+          security list-keychains -d user -s "$keychain" login.keychain
+          # Picked up by the codesign install step in CMakeLists.txt.
+          echo "CODESIGN_IDENTITY=$MACOS_SIGNING_IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Package (NSIS + zip / DMG / tar.gz)
+        run: cmake --build build --target package
+
+      - name: Notarize DMG (macOS)
+        if: runner.os == 'macOS' && env.MACOS_CERTIFICATE != ''
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          for dmg in build/Instaprobe-*.dmg; do
+            xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+              --password "$APPLE_APP_PASSWORD" --wait
+            xcrun stapler staple "$dmg"
+          done
+
+      - name: AppImage (Linux)
+        if: runner.os == 'Linux'
+        run: packaging/linux/make-appimage.sh build build
+
+      - name: Smoke test (Linux AppImage, macOS bundle)
+        if: runner.os != 'Windows'   # Windows builds are GUI-subsystem: no console output
+        shell: bash
+        run: |
+          export QT_QPA_PLATFORM=offscreen
+          if [ "$RUNNER_OS" = Linux ]; then
+            app=$(ls build/Instaprobe-*.AppImage); chmod +x "$app"
+            APPIMAGE_EXTRACT_AND_RUN=1 "$app" --version
+          else
+            build/Instaprobe.app/Contents/MacOS/Instaprobe --version
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instaprobe-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            build/Instaprobe-*.exe
+            build/Instaprobe-*.zip
+            build/Instaprobe-*.dmg
+            build/Instaprobe-*.tar.gz
+            build/Instaprobe-*.AppImage
+
+  kicad-plugin:
+    name: kicad-plugin
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test
+        working-directory: kicad_plugin
+        run: |
+          python -m pip install --quiet kicad-python
+          python -m unittest discover -s tests -v
+      - name: Package for KiCad's Plugin and Content Manager
+        run: python kicad_plugin/package_pcm.py --version "${{ needs.version.outputs.version }}" --output dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instaprobe-kicad-plugin
+          if-no-files-found: error
+          path: dist/*.zip
+
+  release:
+    name: publish
+    needs: [version, build, kicad-plugin]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Instaprobe ${{ github.ref_name }}
+          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          files: dist/*

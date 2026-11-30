@@ -1,0 +1,51 @@
+Ref,Val,Package,PosX,PosY,Rot,Side
+"FID4","bottom","Fiducial_1mm_Mask2mm",118.000000,-104.000000,0.000000,bottom
+"FID5","bottom","Fiducial_1mm_Mask2mm",176.000000,-162.000000,0.000000,bottom
+"FID6","bottom","Fiducial_1mm_Mask2mm",192.000000,-134.000000,0.000000,bottom
+"TP2","RES_10R bottom","TestPoint_Pad_D1.0mm",112.000000,-126.000000,0.000000,bottom
+"TP4","RES_100R bottom","TestPoint_Pad_D1.0mm",124.000000,-126.000000,0.000000,bottom
+"TP6","RES_1K bottom","TestPoint_Pad_D1.0mm",136.000000,-126.000000,0.000000,bottom
+"TP8","RES_10K bottom","TestPoint_Pad_D1.0mm",148.000000,-126.000000,0.000000,bottom
+"TP10","RES_100K bottom","TestPoint_Pad_D1.0mm",160.000000,-126.000000,0.000000,bottom
+"TP12","RES_1M bottom","TestPoint_Pad_D1.0mm",172.000000,-126.000000,0.000000,bottom
+"TP14","DIODE_A bottom","TestPoint_Pad_D1.0mm",184.000000,-126.000000,0.000000,bottom
+"TP17","GND bottom","TestPoint_Pad_D1.0mm",136.000000,-134.000000,0.000000,bottom
+"TP18","GND bottom","TestPoint_Pad_D1.0mm",148.000000,-134.000000,0.000000,bottom
+"TP21","CONT_A bottom","TestPoint_Pad_D1.0mm",168.000000,-143.000000,0.000000,bottom
+"D1","1N4148W","D_SOD-123",184.000000,-118.000000,0.000000,top
+"FID1","top","Fiducial_1mm_Mask2mm",112.000000,-162.000000,0.000000,top
+"FID2","top","Fiducial_1mm_Mask2mm",190.000000,-113.000000,0.000000,top
+"FID3","top","Fiducial_1mm_Mask2mm",186.000000,-162.000000,0.000000,top
+"H1","GND clamp","MountingHole_3.2mm_M3_Pad_Via",105.000000,-105.000000,0.000000,top
+"H2","GND clamp","MountingHole_3.2mm_M3_Pad_Via",195.000000,-105.000000,0.000000,top
+"H3","GND clamp","MountingHole_3.2mm_M3_Pad_Via",105.000000,-165.000000,0.000000,top
+"H4","GND clamp","MountingHole_3.2mm_M3_Pad_Via",195.000000,-165.000000,0.000000,top
+"R1","10R 0.1%","R_0805_2012Metric",112.000000,-118.000000,0.000000,top
+"R2","100R 0.1%","R_0805_2012Metric",124.000000,-118.000000,0.000000,top
+"R3","1k 0.1%","R_0805_2012Metric",136.000000,-118.000000,0.000000,top
+"R4","10k 0.1%","R_0805_2012Metric",148.000000,-118.000000,0.000000,top
+"R5","100k 0.1%","R_0805_2012Metric",160.000000,-118.000000,0.000000,top
+"R6","1M 0.1%","R_0805_2012Metric",172.000000,-118.000000,0.000000,top
+"TP1","RES_10R top","TestPoint_Pad_D1.0mm",112.000000,-110.000000,0.000000,top
+"TP3","RES_100R top","TestPoint_Pad_D1.0mm",124.000000,-110.000000,0.000000,top
+"TP5","RES_1K top","TestPoint_Pad_D1.0mm",136.000000,-110.000000,0.000000,top
+"TP7","RES_10K top","TestPoint_Pad_D1.0mm",148.000000,-110.000000,0.000000,top
+"TP9","RES_100K top","TestPoint_Pad_D1.0mm",160.000000,-110.000000,0.000000,top
+"TP11","RES_1M top","TestPoint_Pad_D1.0mm",172.000000,-110.000000,0.000000,top
+"TP13","DIODE_A top","TestPoint_Pad_D1.0mm",184.000000,-110.000000,0.000000,top
+"TP15","GND top","TestPoint_Pad_D1.0mm",112.000000,-134.000000,0.000000,top
+"TP16","GND top","TestPoint_Pad_D1.0mm",124.000000,-134.000000,0.000000,top
+"TP19","CONT_A top","TestPoint_Pad_D1.0mm",112.000000,-143.000000,0.000000,top
+"TP20","CONT_A top","TestPoint_Pad_D1.0mm",140.000000,-143.000000,0.000000,top
+"TP22","CONT_B through-hole","TestPoint_THTPad_D2.0mm_Drill1.0mm",184.000000,-143.000000,0.000000,top
+"TP23","CONT_B top","TestPoint_Pad_D1.0mm",160.000000,-134.000000,0.000000,top
+"TP24","ISO_1 2.54mm","TestPoint_Pad_D1.0mm",112.000000,-152.000000,0.000000,top
+"TP25","ISO_2 2.54mm","TestPoint_Pad_D1.0mm",114.540000,-152.000000,0.000000,top
+"TP26","ISO_3 2.54mm","TestPoint_Pad_D1.0mm",117.080000,-152.000000,0.000000,top
+"TP27","ISO_4 2.54mm","TestPoint_Pad_D1.0mm",119.620000,-152.000000,0.000000,top
+"TP28","ISO_5 1.27mm","TestPoint_Pad_D0.8mm",128.000000,-152.000000,0.000000,top
+"TP29","ISO_6 1.27mm","TestPoint_Pad_D0.8mm",129.270000,-152.000000,0.000000,top
+"TP30","SIZES 0.6mm","TestPoint_Pad_D0.6mm",140.000000,-152.000000,0.000000,top
+"TP31","SIZES 0.8mm","TestPoint_Pad_D0.8mm",146.000000,-152.000000,0.000000,top
+"TP32","SIZES 1.0mm","TestPoint_Pad_D1.0mm",152.000000,-152.000000,0.000000,top
+"TP33","SIZES 1.5mm","TestPoint_Pad_D1.5mm",158.000000,-152.000000,0.000000,top

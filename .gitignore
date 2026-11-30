@@ -1,0 +1,12 @@
+build/
+*.user
+.DS_Store
+kicad_plugin/dist/
+__pycache__/
+
+# KiCad local state
+*.lck
+*.kicad_prl
+*-backups/
+fp-info-cache
+.history/

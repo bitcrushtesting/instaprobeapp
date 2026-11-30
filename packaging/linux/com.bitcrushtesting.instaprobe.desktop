@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Instaprobe
+GenericName=Flying-probe tester
+Comment=Control software for the instaprobe flying-probe in-circuit tester
+Exec=instaprobe %f
+Icon=com.bitcrushtesting.instaprobe
+Terminal=false
+Categories=Development;Electronics;Engineering;
+MimeType=application/x-instaprobe-project;
+Keywords=ICT;flying probe;KiCad;PCB;test;
