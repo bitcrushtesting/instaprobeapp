@@ -181,7 +181,7 @@ PanelFrame {
                 onModified: (v) => value = v
                 ToolTip.visible: hovered
                 ToolTip.text: root.head && root.head.angleKnown
-                              ? qsTr("Rotation of the tilted needle, now %1°").arg(root.head.angle.toFixed(1))
+                              ? qsTr("Rotation of the tilted needle, now %1°. Turning moves the tip; the probe only touches down at 0°.").arg(root.head.angle.toFixed(1))
                               : qsTr("Home the head to reference the needle rotation")
             }
             Button {

@@ -310,10 +310,6 @@
         <translation>Nadel</translation>
     </message>
     <message>
-        <source>Rotation of the tilted needle, now %1°</source>
-        <translation>Drehung der schrägen Nadel, derzeit %1°</translation>
-    </message>
-    <message>
         <source>Home the head to reference the needle rotation</source>
         <translation>Prüfkopf referenzieren, um die Nadeldrehung zu referenzieren</translation>
     </message>
@@ -348,6 +344,10 @@
     <message>
         <source>Home all</source>
         <translation>Alle referenzieren</translation>
+    </message>
+    <message>
+        <source>Rotation of the tilted needle, now %1°. Turning moves the tip; the probe only touches down at 0°.</source>
+        <translation>Drehung der schrägen Nadel, derzeit %1°. Drehen verschiebt die Spitze; der Prüfkopf setzt nur bei 0° auf.</translation>
     </message>
     <message>
         <source>Home the head (⌂) before moving it: the controller refuses to move unreferenced axes.</source>

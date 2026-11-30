@@ -48,9 +48,9 @@ Gantry fault and reject messages the app shows as-is: `head not homed`,
 | `gantry.status` | `gantry` | `x`, `y`, `z` (`up`/`down`), `state`, `light` (`0`/`1`), `angle` (degrees, `unknown` until homed), `dout` (0–100) | done |
 | `gantry.move` | `gantry`, `x`, `y` | – | done |
 | `gantry.home` | `gantry` | – (homes Z, X/Y and the needle rotation; fault `rotation home not found`) | done |
-| `gantry.probe` | `gantry`, `action` (`down`/`up`) | – | done |
+| `gantry.probe` | `gantry`, `action` (`down`/`up`) | – ; `down` is refused with `needle not at home angle` unless the needle rotation is homed and at 0° (turning moves the tip, X/Y is not compensated yet) | done |
 | `gantry.light` | `gantry`, `on`, optional `duty` (0–100) | – (the probe head's 12 V light) | done |
-| `gantry.rotate` | `gantry`, `angle` (degrees, absolute) | – ; refused with `rotation not homed`, `probe is down`, `no probe head` | done |
+| `gantry.rotate` | `gantry`, `angle` (degrees, absolute) | – ; refused with `rotation not homed`, `probe is down`, `no probe head`. The tip sits 28 mm off the rotation axis, so turning moves it; until the controller compensates X/Y, the needle only touches down at 0° | done |
 | `gantry.dout` | `gantry`, `duty` (0–100) | – (open-drain output on the probe head) | done |
 | `gantry.uart.config` | `gantry`, `baud` (0 = off, 1200–1000000) | – (extension UART on J7, 8N1) | done |
 | `gantry.uart.send` | `gantry`, `text` or `hex` (≤ 15 bytes) | – ; the app always sends `hex` and splits longer data | done |

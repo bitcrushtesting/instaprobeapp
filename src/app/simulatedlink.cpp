@@ -421,6 +421,12 @@ LinkReply SimulatedLink::handle(const QString &cmd, const QVariantMap &params)
             r = {false, QStringLiteral("action must be down or up"), {}};
             return r;
         }
+        // Like the firmware: turning the needle moves its tip off the axis
+        // (X/Y is not compensated yet), so it only touches down at 0°.
+        if (action == QLatin1String("down") && !m_legacy && (!hd.rotHomed || std::abs(hd.angle) > 1e-3)) {
+            r = {false, QStringLiteral("needle not at home angle"), {}};
+            return r;
+        }
         hd.down = action == QLatin1String("down");
         hd.zDoneAt = now() + kZTravelMs;
         return r;

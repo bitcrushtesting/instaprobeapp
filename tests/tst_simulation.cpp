@@ -918,6 +918,8 @@ void TestSimulation::probeIoAndDiagnostics()
     QTRY_VERIFY_WITH_TIMEOUT(m->allHomed(), 20000);
     m->rotate(0, 37.5);
     QTRY_VERIFY(h->angleKnown() && qAbs(h->angle() - 37.5) < 1e-6);
+    m->rotate(0, 0);
+    QTRY_VERIFY(qAbs(h->angle()) < 1e-6);
     // Never with the needle in the board.
     m->setProbe(0, true);
     QTRY_VERIFY(h->probeDown() && !h->busy());
@@ -926,6 +928,15 @@ void TestSimulation::probeIoAndDiagnostics()
     QVERIFY(errors.last().first().toString().contains(QLatin1String("probe is down")));
     m->setProbe(0, false);
     QTRY_VERIFY(!h->probeDown() && !h->busy());
+    // A turned needle's tip is off the axis: no touching down until it is back at 0°.
+    m->rotate(0, 45);
+    QTRY_VERIFY(qAbs(h->angle() - 45) < 1e-6);
+    m->setProbe(0, true);
+    QTRY_COMPARE(errors.count(), 3);
+    QVERIFY(errors.last().first().toString().contains(QLatin1String("needle not at home angle")));
+    QVERIFY(!h->probeDown());
+    m->rotate(0, 0);
+    QTRY_VERIFY(qAbs(h->angle()) < 1e-6);
 
     m->setLight(0, true, 60);
     QTRY_VERIFY(h->light());
@@ -938,7 +949,7 @@ void TestSimulation::probeIoAndDiagnostics()
     // into 15-byte requests.
     QSignalSpy rx(m, &Machine::uartReceived);
     m->uartSend(0, QStringLiteral("x"), false);
-    QTRY_COMPARE(errors.count(), 3);
+    QTRY_COMPARE(errors.count(), 4);
     QVERIFY(errors.last().first().toString().contains(QLatin1String("uart is off")));
     m->uartConfigure(0, 115200);
     const QString msg = QStringLiteral("*IDN? from the instaprobe head\n");
