@@ -88,6 +88,8 @@ enum {
      *   [0] IPCAN_MEAS_*, [1] unit (IPCAN_UNIT_*), [2..5] mantissa (i32),
      *   [6] decimal exponent (i8): value = mantissa * 10^exponent */
     IPCAN_MEAS_RESULT = 0x06,
+    /* probe -> main: [0..7] 1..8 bytes received on the extension UART */
+    IPCAN_UART_RX = 0x07,
 
     /* ---- Bootloader (firmware update), always node 0 ----
      * A gantry in its bootloader has no node id; the host picks one with
@@ -136,17 +138,33 @@ enum {
 /* Gantry and probe: stop every axis at once (no ramp) but stay enabled and
  * holding position; no latched flag (host `stop`). */
 #define IPCAN_OP_HALT       0x0Du
+/* All node types, broadcast (node 0) from the main controller: forget the
+ * node id, stop and disable any motion, switch outputs off and announce
+ * again with HELLO (re-discovery without power-cycling). No ACK. */
+#define IPCAN_OP_UNASSIGN   0x0Eu
 
-/* ---- Probe head (nodes 5..8) ----------------------------------------------
- * One Z axis (DRV8825) with an optical home sensor at the top (up) position.
- * Accepts the generic ENABLE, HOME (axis 0), SET_SPEED (axis 0), ESTOP,
- * HALT, STATUS and CLEAR opcodes (no BOOTLOADER yet: the probe has no CAN
- * bootloader), plus: */
+/* ---- Probe head (nodes 5..8, hardware/instaprobe_probe) --------------------
+ * Two TMC2208 axes (UART address = axis):
+ *   axis 0 = Z: SG-107 optical home sensor at the top. Z = 0 is up, positive
+ *            is down. Moved only with PROBE (up / contact depth).
+ *   axis 1 = R: rotation of the tilted needle, home input J5 (switch to GND,
+ *            active low). Moved with MOVE_ABS / MOVE_REL / STOP.
+ * Accepts ENABLE (axis mask), HOME (axis 0/1), SET_SPEED (axis 0/1),
+ * MOVE_ABS / MOVE_REL / STOP (axis 1), SET_POS (axis 1), DRIVER ([7] axis
+ * mask, 0 or missing = both), ESTOP, HALT, STATUS, CLEAR, BOOTLOADER, LIGHT,
+ * plus: */
 #define IPCAN_OP_PROBE       0x10u  /* [1] 1 = down (to the contact depth), 0 = up (position 0) */
 #define IPCAN_OP_PROBE_DEPTH 0x11u  /* [1..4] contact depth in steps below home (i32 > 0) */
-/* Probe STATUS frame: [0] IPCAN_PROBE_STATUS_AXIS, [1] flags (IPCAN_FLAG_*),
- * [2..5] Z position (i32 steps, 0 = up), [6] IPCAN_PROBE_*, [7] reserved */
-#define IPCAN_PROBE_STATUS_AXIS 0x10u
+#define IPCAN_OP_DOUT        0x12u  /* [1] duty 0..100 % on the open-drain output (J7 pin 5), 0 = off */
+#define IPCAN_OP_UART_CFG    0x13u  /* [1..4] baud (u32, 1200..1000000), 0 = off; 8N1 on J7 */
+#define IPCAN_OP_UART_TX     0x14u  /* [1..7] 1..7 bytes to send on the extension UART */
+/* Probe STATUS frames (one each):
+ *   Z: [0] IPCAN_PROBE_STATUS_AXIS, [1] flags (IPCAN_FLAG_*), [2..5] Z position
+ *      (i32 steps, 0 = up), [6] IPCAN_PROBE_*, [7] light duty %
+ *   R: [0] IPCAN_PROBE_ROT_STATUS_AXIS, [1] flags, [2..5] R position (i32 steps),
+ *      [6] DOUT duty %, [7] bit0 = extension UART on */
+#define IPCAN_PROBE_STATUS_AXIS     0x10u
+#define IPCAN_PROBE_ROT_STATUS_AXIS 0x11u
 enum {
     IPCAN_PROBE_UP     = 0,
     IPCAN_PROBE_DOWN   = 1,
@@ -165,7 +183,7 @@ enum {
                                    [3] contact b (bus B / LO, grounded for the
                                    internal front end); ACK, then one
                                    IPCAN_MEAS_RESULT within 4 s. Ends any route. */
-#define IPCAN_OP_LIGHT   0x21u  /* reserved: no lighting on this board (RES_UNKNOWN) */
+#define IPCAN_OP_LIGHT   0x21u  /* probe head: [1] light duty 0..100 % (measurement board: RES_UNKNOWN) */
 #define IPCAN_OP_ROUTE   0x22u  /* [1] contact a -> METER HI, [2] contact b -> METER LO;
                                    a = IPCAN_ROUTE_NONE releases the jacks. The route
                                    stays until released, a MEASURE, or a restart.

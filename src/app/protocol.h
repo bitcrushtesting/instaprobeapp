@@ -20,7 +20,17 @@ inline const QString kGantryStatus = QStringLiteral("gantry.status");
 inline const QString kGantryMove = QStringLiteral("gantry.move");
 inline const QString kGantryHome = QStringLiteral("gantry.home");
 inline const QString kGantryProbe = QStringLiteral("gantry.probe");
-inline const QString kGantryLight = QStringLiteral("gantry.light");  // always fails: no lighting fitted
+inline const QString kGantryLight = QStringLiteral("gantry.light");    // gantry, on, duty 0..100: probe head light
+inline const QString kGantryRotate = QStringLiteral("gantry.rotate");  // gantry, angle (deg, absolute): tilted needle
+inline const QString kGantryDout = QStringLiteral("gantry.dout");      // gantry, duty 0..100: open-drain output
+inline const QString kGantryUartConfig = QStringLiteral("gantry.uart.config");  // gantry, baud (0 = off)
+inline const QString kGantryUartSend = QStringLiteral("gantry.uart.send");      // gantry, text= or hex= (<= 15 bytes)
+inline const QString kGantryUartRecv = QStringLiteral("gantry.uart.recv");      // gantry -> hex, more
+inline const QString kSysNodes = QStringLiteral("sys.nodes");          // count, nodes "1,2,5,9"; ready/discovering
+inline const QString kSysNode = QStringLiteral("sys.node");            // node -> type, uid, firmware, position, alive
+inline const QString kSysDiscover = QStringLiteral("sys.discover");    // nodes drop their id and are found again
+inline const QString kSysSelftest = QStringLiteral("sys.selftest");    // pass/warn/fail + one entry per check
+inline const QString kSysPdb = QStringLiteral("sys.pdb");              // serial, product, date, hw_rev
 inline const QString kGantryStop = QStringLiteral("gantry.stop");
 inline const QString kMeasRead = QStringLiteral("meas.read");
 inline const QString kMeasInfo = QStringLiteral("meas.info");      // boards "9:1,2;10:3,4"
@@ -34,6 +44,9 @@ inline const QString kCount = QStringLiteral("count");
 inline const QString kReference = QStringLiteral("ref");
 
 inline const QString kPresent = QStringLiteral("present");  // gantry.info: "1,2,4"
+inline const QString kAngle = QStringLiteral("angle");      // gantry.status/rotate: degrees, "unknown" until homed
+inline const QString kDuty = QStringLiteral("duty");        // gantry.light/dout: 0..100
+inline constexpr int kUartChunk = 15;  // gantry.uart.send/recv: bytes per request
 inline const QString kWarning = QStringLiteral("warning");  // gantry.info: "duplicate position 2"
 
 // Firmware rejects that mean "home first".

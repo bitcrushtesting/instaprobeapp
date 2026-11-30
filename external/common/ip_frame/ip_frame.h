@@ -1,7 +1,7 @@
 /*
  * ip_frame - byte-stream framing for the instaprobe host <-> controller link.
  *
- * Shared verbatim by the host application (flying_probe) and the controller
+ * Shared verbatim by the host application (instaprobeapp repository) and the controller
  * firmware (instaprobe_main). Plain C99, no allocation, no dependencies.
  *
  * Wire format (all multi-byte fields little-endian):

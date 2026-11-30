@@ -42,6 +42,8 @@ class SimulatedLink : public MachineLink
     // Board under test powered: net voltages follow their names ("+3V3" -> 3.3 V)
     // and resistance/diode measurements are refused, as on the real board.
     void setPowered(bool powered) { m_powered = powered; }
+    // Behave like controller firmware from before sys.nodes / probe I/O.
+    void setLegacyFirmware(bool legacy) { m_legacy = legacy; }
 
     // Ground truth for the simulated cameras.
     QPointF headPosition(int head) const;
@@ -57,9 +59,19 @@ class SimulatedLink : public MachineLink
         bool down = false;
         qint64 zDoneAt = 0;
         bool homed = false;
+        // Probe head I/O. The extension UART is looped back (TX -> RX), as
+        // with a loopback plug on J7.
+        bool rotHomed = false;
+        double angle = 0;
+        bool light = false;
+        int dout = 0;
+        int uartBaud = 0;
+        QByteArray uartRx;
     };
 
     LinkReply handle(const QString &command, const QVariantMap &params);
+    LinkReply handleSystem(const QString &command, const QVariantMap &params, bool *handled);
+    LinkReply handleProbeIo(int head, const QString &command, const QVariantMap &params, bool *handled);
     LinkReply status(int head) const;
     int headParam(const QVariantMap &params, LinkReply *error) const;
     QString netUnderProbe(int head) const;
@@ -76,6 +88,7 @@ class SimulatedLink : public MachineLink
     QElapsedTimer m_clock;
     bool m_open = true;
     bool m_powered = false;
+    bool m_legacy = false;
     QString m_route;  // external meter route "a,b"
     double m_speed = 200.0;  // mm/s
 };

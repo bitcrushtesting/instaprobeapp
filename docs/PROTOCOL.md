@@ -43,14 +43,24 @@ Gantry fault and reject messages the app shows as-is: `head not homed`,
 
 | Command | Parameters | Reply data | Firmware |
 |---------|------------|------------|----------|
-| `version` | – | `firmware`, `protocol`, `build` | done |
+| `version` | – | `firmware`, `protocol`, `build`; `serial`, `hw_rev` once the production data block is written | done |
 | `gantry.info` | – | `count`, `present` (e.g. `1,2,4`), `warning` (e.g. `duplicate position 2`) | done |
-| `gantry.status` | `gantry` | `x`, `y`, `z` (`up`/`down`), `state`, `light` (always `0`) | done |
+| `gantry.status` | `gantry` | `x`, `y`, `z` (`up`/`down`), `state`, `light` (`0`/`1`), `angle` (degrees, `unknown` until homed), `dout` (0–100) | done |
 | `gantry.move` | `gantry`, `x`, `y` | – | done |
-| `gantry.home` | `gantry` | – | done |
+| `gantry.home` | `gantry` | – (homes Z, X/Y and the needle rotation; fault `rotation home not found`) | done |
 | `gantry.probe` | `gantry`, `action` (`down`/`up`) | – | done |
-| `gantry.light` | `gantry`, `on` | always fails: `no lighting fitted` (the app doesn't use it) | done |
+| `gantry.light` | `gantry`, `on`, optional `duty` (0–100) | – (the probe head's 12 V light) | done |
+| `gantry.rotate` | `gantry`, `angle` (degrees, absolute) | – ; refused with `rotation not homed`, `probe is down`, `no probe head` | done |
+| `gantry.dout` | `gantry`, `duty` (0–100) | – (open-drain output on the probe head) | done |
+| `gantry.uart.config` | `gantry`, `baud` (0 = off, 1200–1000000) | – (extension UART on J7, 8N1) | done |
+| `gantry.uart.send` | `gantry`, `text` or `hex` (≤ 15 bytes) | – ; the app always sends `hex` and splits longer data | done |
+| `gantry.uart.recv` | `gantry` | `hex` (≤ 15 bytes), `more` (`1`: poll again) | done |
 | `gantry.stop` | – | – | done |
+| `sys.nodes` | – | `count`, `nodes` (e.g. `1,2,5,6,9`); message `ready` / `discovering` | done |
+| `sys.node` | `node` (1–15) | `type` (`gantry`/`probe`/`measure`), `uid`, `firmware`, `protocol`, `position`, `alive`, `age_ms` | done |
+| `sys.discover` | – | all nodes drop their id and announce again; refused (`busy`) while anything moves | done |
+| `sys.selftest` | – | message `pass`/`warn`/`fail`; `clock`, `can`, `power`, `link`, `hub`, `pdb`, `nodes` = `"pass: …"` etc. | done |
+| `sys.pdb` | – | `serial`, `product`, `date`, `hw_rev`; error `no production data` | done |
 | `meas.read` | `mode`, `a`, `b` | `value`, `unit` | done |
 | `meas.connect` | `a` (→ METER HI), `b` (→ LO) | route to the external-meter jacks until `meas.release` / next `meas.read` | done |
 | `meas.release` | – | releases the meter jacks on every board | done |
@@ -112,3 +122,16 @@ app sends it from the STOP button / Esc.
 board. It is the reference behaviour while the firmware side is being written
 (*Simulator* button, or `--simulate`). The command names live in
 `src/app/protocol.h`.
+
+## Where the app uses the newer commands
+
+| Command | In the app |
+|---------|------------|
+| `gantry.light` | Light toggle on each camera view (Alt+L for the selected head) |
+| `gantry.rotate` | *Manual control ▸ Needle* |
+| `gantry.dout` | *Manual control ▸ Output* |
+| `gantry.uart.*` | *Manual control ▸ Extension UART…*: terminal, polled every 200 ms while open |
+| `sys.selftest`, `sys.pdb`, `sys.nodes`, `sys.node`, `sys.discover` | *? ▸ Machine diagnostics…* |
+| `sys.nodes`, `sys.node` | *Settings ▸ Firmware…* lists the boards with their firmware versions; on older controller firmware it falls back to `gantry.info` / `meas.info` |
+
+`sys.pdb.write` is a production tool command; the app does not offer it.

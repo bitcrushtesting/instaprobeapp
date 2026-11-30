@@ -18,6 +18,7 @@ ToolBar {
     signal helpClicked
     signal reportProblemClicked
     signal privacyClicked
+    signal diagnosticsClicked
 
     readonly property bool connected: App.machine.connected
 
@@ -79,6 +80,7 @@ ToolBar {
                 id: helpMenu
                 MenuItem { text: qsTr("Keyboard shortcuts (F1)"); onTriggered: root.helpClicked() }
                 MenuItem { text: qsTr("Report a problem…"); onTriggered: root.reportProblemClicked() }
+                MenuItem { text: qsTr("Machine diagnostics…"); onTriggered: root.diagnosticsClicked() }
                 MenuItem { text: qsTr("Privacy settings…"); onTriggered: root.privacyClicked() }
             }
         }

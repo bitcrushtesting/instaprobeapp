@@ -34,13 +34,14 @@ Popup {
     onAboutToShow: load()
 
     signal reportProblemRequested()
+    signal diagnosticsRequested()
+    signal firmwareRequested()
     readonly property int privacyTab: 4
     function openTab(index) {
         open()
         bar.currentIndex = index
     }
 
-    FirmwareDialog { id: firmwareDialog }
 
     component Caption: Label { color: Theme.textDim; Layout.alignment: Qt.AlignRight }
     component Hint: Label { color: Theme.textDim; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.columnSpan: 2; Layout.fillWidth: true }
@@ -548,7 +549,11 @@ Popup {
             }
             Button {
                 text: qsTr("Firmware…")
-                onClicked: { root.close(); firmwareDialog.open() }
+                onClicked: { root.close(); root.firmwareRequested() }
+            }
+            Button {
+                text: qsTr("Diagnostics…")
+                onClicked: { root.close(); root.diagnosticsRequested() }
             }
             Item { Layout.fillWidth: true }
             Label {

@@ -30,6 +30,12 @@ class Stm32Rom
    public:
     static constexpr quint32 kFlashBase = 0x08000000;
     static constexpr quint32 kFlashSize = 64 * 1024;
+    static constexpr quint32 kPageSize = 1024;
+    // The last page holds the production data block (serial number, hardware
+    // revision; firmware Core/Inc/pdb.h). It is never erased, so images may
+    // use the pages below it only.
+    static constexpr quint32 kPdbPage = kFlashSize / kPageSize - 1;
+    static constexpr quint32 kAppMaxSize = kPdbPage * kPageSize;
     static constexpr quint32 kRamBase = 0x20000000;
     static constexpr quint32 kRamSize = 20 * 1024;
     static constexpr quint16 kPidF103Medium = 0x410;
@@ -46,13 +52,14 @@ class Stm32Rom
     QString sync(int attempts = 10);
     QString get(quint8 *version = nullptr);
     QString getId(quint16 *pid);
-    QString eraseAll();
+    // Erases the given 1 KB pages, never the production data page (no mass erase).
+    QString erasePages(const QList<quint16> &pages);
     QString write(quint32 addr, const QByteArray &data);  // <= 256 bytes, multiple of 4
     QString read(quint32 addr, int n, QByteArray *out);   // <= 256 bytes
     QString go(quint32 addr);
 
-    // Sync, identify, mass erase, write, read back, GO. `cancel` is checked
-    // between pages; a cancelled update leaves the flash erased.
+    // Sync, identify, erase the image's pages, write, read back, GO. `cancel`
+    // is checked between pages; a cancelled update leaves the flash erased.
     QString flash(const QByteArray &image, const Progress &progress = {}, const std::atomic<bool> *cancel = nullptr);
 
     // Plausibility check for a main-controller image; empty = ok.

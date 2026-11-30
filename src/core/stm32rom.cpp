@@ -100,18 +100,31 @@ QString Stm32Rom::getId(quint16 *pid)
     return ack(QStringLiteral("GET_ID"));
 }
 
-QString Stm32Rom::eraseAll()
+QString Stm32Rom::erasePages(const QList<quint16> &pages)
 {
+    if (pages.isEmpty() || pages.size() > 255)
+        return QStringLiteral("erase: bad page count %1").arg(pages.size());
+    for (quint16 p : pages)
+        if (p >= kPdbPage)
+            return QStringLiteral("erase: page %1 is outside the application area").arg(p);
+    QByteArray body;
     if (m_commands.contains(char(ExtErase))) {
         if (QString e = cmd(ExtErase); !e.isEmpty())
             return e;
-        m_io->write(QByteArray::fromHex("ffff00"));
+        // N-1 (u16 BE), then each page number (u16 BE).
+        body.append(char((pages.size() - 1) >> 8)).append(char(pages.size() - 1));
+        for (quint16 p : pages)
+            body.append(char(p >> 8)).append(char(p));
     } else {
         if (QString e = cmd(Erase); !e.isEmpty())
             return e;
-        m_io->write(QByteArray::fromHex("ff00"));
+        body.append(char(pages.size() - 1));
+        for (quint16 p : pages)
+            body.append(char(p));
     }
-    return ack(QStringLiteral("mass erase"), 30000);
+    body.append(char(xorOf(body)));
+    m_io->write(body);
+    return ack(QStringLiteral("erase %1 pages").arg(pages.size()), 30000);
 }
 
 QString Stm32Rom::write(quint32 addr, const QByteArray &data)
@@ -154,8 +167,12 @@ QString Stm32Rom::go(quint32 addr)
 
 QString Stm32Rom::checkImage(const QByteArray &image)
 {
-    if (image.size() < 8 || quint32(image.size()) > kFlashSize)
+    if (image.size() < 8)
         return QStringLiteral("image size %1 is out of range").arg(image.size());
+    if (quint32(image.size()) > kAppMaxSize)
+        return QStringLiteral("image is %1 bytes; at most %2 fit (the last flash page holds the production data)")
+            .arg(image.size())
+            .arg(kAppMaxSize);
     const quint32 sp = qFromLittleEndian<quint32>(image.constData());
     const quint32 pc = qFromLittleEndian<quint32>(image.constData() + 4);
     if (!(sp > kRamBase && sp <= kRamBase + kRamSize && (pc & 1u) && (pc & ~1u) >= kFlashBase &&
@@ -183,8 +200,12 @@ QString Stm32Rom::flash(const QByteArray &image, const Progress &progress, const
     if (pid != kPidF103Medium)
         return QStringLiteral("unexpected device id 0x%1 (STM32F103C8 is 0x410)").arg(pid, 3, 16, QChar('0'));
 
+    // Only the pages the image needs: the production data page stays.
     report(0, 1, QStringLiteral("erasing"));
-    if (QString e = eraseAll(); !e.isEmpty())
+    QList<quint16> pages;
+    for (quint32 p = 0; p < (quint32(image.size()) + kPageSize - 1) / kPageSize; ++p)
+        pages.append(quint16(p));
+    if (QString e = erasePages(pages); !e.isEmpty())
         return e;
 
     QByteArray padded = image;

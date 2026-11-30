@@ -30,6 +30,13 @@ PanelFrame {
     rightTools: [
         IconButton {
             iconSize: root.toolSize
+            visible: App.machine.connected
+            iconSource: root.state && root.state.light ? "qrc:/icons/white/flash.svg" : "qrc:/icons/white/flash-off.svg"
+            tooltip: qsTr("Probe head light on/off")
+            onIconClicked: App.machine.setLight(root.head, !root.state.light)
+        },
+        IconButton {
+            iconSize: root.toolSize
             iconSource: "qrc:/icons/white/scan-circle.svg"
             tooltip: qsTr("Detect pad")
             onIconClicked: root.camera.detect()

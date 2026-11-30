@@ -212,6 +212,10 @@
         <translation>Kamera ein/aus</translation>
     </message>
     <message>
+        <source>Probe head light on/off</source>
+        <translation>Licht des Prüfkopfs ein/aus</translation>
+    </message>
+    <message>
         <source>Detect pad</source>
         <translation>Pad erkennen</translation>
     </message>
@@ -256,7 +260,7 @@
     </message>
     <message>
         <source>Change this at any time in Settings ▸ Privacy. &lt;a href=&quot;%1&quot;&gt;What exactly is sent&lt;/a&gt;</source>
-        <translation>Jederzeit änderbar unter Einstellungen ▸ Datenschutz. &lt;a href="%1"&gt;Was genau gesendet wird&lt;/a&gt;</translation>
+        <translation>Jederzeit änderbar unter Einstellungen ▸ Datenschutz. &lt;a href=&quot;%1&quot;&gt;Was genau gesendet wird&lt;/a&gt;</translation>
     </message>
     <message>
         <source>Decline all</source>
@@ -300,6 +304,30 @@
     <message>
         <source>Home this head (Alt+H)</source>
         <translation>Referenzfahrt für diesen Prüfkopf (Alt+H)</translation>
+    </message>
+    <message>
+        <source>Needle</source>
+        <translation>Nadel</translation>
+    </message>
+    <message>
+        <source>Rotation of the tilted needle, now %1°</source>
+        <translation>Drehung der schrägen Nadel, derzeit %1°</translation>
+    </message>
+    <message>
+        <source>Home the head to reference the needle rotation</source>
+        <translation>Prüfkopf referenzieren, um die Nadeldrehung zu referenzieren</translation>
+    </message>
+    <message>
+        <source>Turn</source>
+        <translation>Drehen</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Ausgang</translation>
+    </message>
+    <message>
+        <source>Extension UART…</source>
+        <translation>Erweiterungs-UART…</translation>
     </message>
     <message>
         <source>Alt+arrow keys jog (with Shift: ten steps), Alt+- / Alt+= change the step. Double-click a point on the board to bring the camera there.</source>
@@ -350,6 +378,121 @@
     </message>
 </context>
 <context>
+    <name>DiagnosticsDialog</name>
+    <message>
+        <source>not available: %1</source>
+        <translation>nicht verfügbar: %1</translation>
+    </message>
+    <message>
+        <source>Machine diagnostics</source>
+        <translation>Maschinendiagnose</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>Connect to the controller first.</source>
+        <translation>Zuerst mit der Steuerung verbinden.</translation>
+    </message>
+    <message>
+        <source>Self-test</source>
+        <translation>Selbsttest</translation>
+    </message>
+    <message>
+        <source>running…</source>
+        <translation>läuft…</translation>
+    </message>
+    <message>
+        <source>Main controller</source>
+        <translation>Hauptsteuerung</translation>
+    </message>
+    <message>
+        <source>Serial number</source>
+        <translation>Seriennummer</translation>
+    </message>
+    <message>
+        <source>Product</source>
+        <translation>Produkt</translation>
+    </message>
+    <message>
+        <source>Hardware revision</source>
+        <translation>Hardware-Revision</translation>
+    </message>
+    <message>
+        <source>Production date</source>
+        <translation>Produktionsdatum</translation>
+    </message>
+    <message>
+        <source>Firmware</source>
+        <translation>Firmware</translation>
+    </message>
+    <message>
+        <source>No production data: %1</source>
+        <translation>Keine Produktionsdaten: %1</translation>
+    </message>
+    <message>
+        <source>CAN nodes</source>
+        <translation>CAN-Knoten</translation>
+    </message>
+    <message>
+        <source>Discover again</source>
+        <translation>Erneut suchen</translation>
+    </message>
+    <message>
+        <source>All boards drop their node id and announce themselves again. Not possible while anything moves.</source>
+        <translation>Alle Platinen geben ihre Knoten-ID ab und melden sich neu an. Nicht möglich, solange sich etwas bewegt.</translation>
+    </message>
+    <message>
+        <source>This controller firmware does not list its nodes. Update the main controller.</source>
+        <translation>Diese Steuerungsfirmware listet ihre Knoten nicht auf. Hauptsteuerung aktualisieren.</translation>
+    </message>
+    <message>
+        <source>Discovery is still running…</source>
+        <translation>Suche läuft noch…</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>Knoten</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <source>UID</source>
+        <translation>UID</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>gantry</source>
+        <translation>Gantry</translation>
+    </message>
+    <message>
+        <source>probe head</source>
+        <translation>Prüfkopf</translation>
+    </message>
+    <message>
+        <source>reference board</source>
+        <translation>Referenzplatine</translation>
+    </message>
+    <message>
+        <source>ok</source>
+        <translation>ok</translation>
+    </message>
+    <message>
+        <source>not responding</source>
+        <translation>antwortet nicht</translation>
+    </message>
+</context>
+<context>
     <name>FirmwareDialog</name>
     <message>
         <source>Firmware image (*.bin)</source>
@@ -362,6 +505,10 @@
     <message>
         <source>Firmware update</source>
         <translation>Firmware-Aktualisierung</translation>
+    </message>
+    <message>
+        <source>Written over CAN through the main controller. A bootloader does not tell which board it is on: use the gantry, probe head or reference board image, as fitted.</source>
+        <translation>Wird über CAN durch die Hauptsteuerung geschrieben. Ein Bootloader meldet nicht, auf welcher Platine er läuft: je nach Bestückung das Gantry-, Prüfkopf- oder Referenzplatinen-Abbild verwenden.</translation>
     </message>
     <message>
         <source>Image</source>
@@ -394,10 +541,6 @@
     <message>
         <source>Uses the STM32 ROM bootloader on the controller&apos;s USB port (FT230X). The controller switches the gantry outputs off, restarts into the bootloader, is erased, written, verified and reconnected.</source>
         <translation>Verwendet den STM32-ROM-Bootloader am USB-Anschluss der Steuerung (FT230X). Die Steuerung schaltet die Gantry-Ausgänge ab, startet in den Bootloader, wird gelöscht, beschrieben, geprüft und wieder verbunden.</translation>
-    </message>
-    <message>
-        <source>Written over CAN through the main controller. A bootloader does not tell which board it is on: use the gantry or the reference board image, as fitted.</source>
-        <translation>Wird über CAN durch die Hauptsteuerung geschrieben. Ein Bootloader meldet nicht, auf welcher Platine er läuft: je nach Bestückung das Gantry- oder das Referenzplatinen-Abbild verwenden.</translation>
     </message>
     <message>
         <source>Written over CAN through the main controller: the board restarts into its bootloader, is erased, written, verified and started again.</source>
@@ -518,6 +661,18 @@
         <translation>Nicht verbunden: nur eine Wiederherstellung über den ROM-Bootloader ist möglich</translation>
     </message>
     <message>
+        <source>serial %1, rev %2</source>
+        <translation>Seriennummer %1, Rev. %2</translation>
+    </message>
+    <message>
+        <source>CAN node %1 · firmware %2</source>
+        <translation>CAN-Knoten %1 · Firmware %2</translation>
+    </message>
+    <message>
+        <source>not responding</source>
+        <translation>antwortet nicht</translation>
+    </message>
+    <message>
         <source>Gantry %1 (%2)</source>
         <translation>Gantry %1 (%2)</translation>
     </message>
@@ -526,12 +681,12 @@
         <translation>CAN-Knoten %1</translation>
     </message>
     <message>
-        <source>Probe head %1</source>
-        <translation>Prüfkopf %1</translation>
+        <source>bootloader v%1 · %2 · gantry, probe head or reference board</source>
+        <translation>Bootloader v%1 · %2 · Gantry, Prüfkopf oder Referenzplatine</translation>
     </message>
     <message>
-        <source>CAN node %1 · no CAN bootloader: flash instaprobe_probe.bin over SWD</source>
-        <translation>CAN-Knoten %1 · kein CAN-Bootloader: instaprobe_probe.bin über SWD schreiben</translation>
+        <source>Probe head %1</source>
+        <translation>Prüfkopf %1</translation>
     </message>
     <message>
         <source>gantry.info failed: %1</source>
@@ -540,6 +695,10 @@
     <message>
         <source>Reference board %1</source>
         <translation>Referenzplatine %1</translation>
+    </message>
+    <message>
+        <source>CAN node %1 · older controller firmware: update the main controller first, or flash over SWD</source>
+        <translation>CAN-Knoten %1 · ältere Steuerungsfirmware: zuerst die Hauptsteuerung aktualisieren oder über SWD schreiben</translation>
     </message>
     <message>
         <source>CAN node %1 · gantries %2</source>
@@ -556,10 +715,6 @@
     <message>
         <source>Board in bootloader %1</source>
         <translation>Platine im Bootloader %1</translation>
-    </message>
-    <message>
-        <source>bootloader v%1 · %2 · gantry or reference board</source>
-        <translation>Bootloader v%1 · %2 · Gantry oder Referenzplatine</translation>
     </message>
     <message>
         <source>firmware valid</source>
@@ -712,6 +867,10 @@
     <message>
         <source>Report a problem…</source>
         <translation>Problem melden…</translation>
+    </message>
+    <message>
+        <source>Machine diagnostics…</source>
+        <translation>Maschinendiagnose…</translation>
     </message>
     <message>
         <source>Privacy settings…</source>
@@ -916,6 +1075,10 @@
         <translation>Nadel absenken / anheben</translation>
     </message>
     <message>
+        <source>Probe head light on / off</source>
+        <translation>Licht des Prüfkopfs ein / aus</translation>
+    </message>
+    <message>
         <source>Detect the pad under the camera</source>
         <translation>Pad unter der Kamera erkennen</translation>
     </message>
@@ -1067,6 +1230,42 @@
     <message>
         <source>Instaprobe controller found on %1</source>
         <translation>Instaprobe-Steuerung an %1 gefunden</translation>
+    </message>
+    <message>
+        <source>%1: light: %2</source>
+        <translation>%1: Licht: %2</translation>
+    </message>
+    <message>
+        <source>%1: rotation: %2</source>
+        <translation>%1: Drehung: %2</translation>
+    </message>
+    <message>
+        <source>%1: output: %2</source>
+        <translation>%1: Ausgang: %2</translation>
+    </message>
+    <message>
+        <source>%1: UART: %2</source>
+        <translation>%1: UART: %2</translation>
+    </message>
+    <message>
+        <source>%1: extension UART at %2 baud</source>
+        <translation>%1: Erweiterungs-UART mit %2 Baud</translation>
+    </message>
+    <message>
+        <source>%1: extension UART off</source>
+        <translation>%1: Erweiterungs-UART aus</translation>
+    </message>
+    <message>
+        <source>not connected</source>
+        <translation>nicht verbunden</translation>
+    </message>
+    <message>
+        <source>Node discovery refused: %1</source>
+        <translation>Knotensuche abgelehnt: %1</translation>
+    </message>
+    <message>
+        <source>CAN nodes are being discovered again</source>
+        <translation>CAN-Knoten werden neu gesucht</translation>
     </message>
     <message>
         <source>No reference board is responding: measurements are not possible</source>
@@ -1231,6 +1430,61 @@
     <message>
         <source>Download</source>
         <translation>Herunterladen</translation>
+    </message>
+</context>
+<context>
+    <name>ProbeUartDialog</name>
+    <message>
+        <source>Extension UART · %1</source>
+        <translation>Erweiterungs-UART · %1</translation>
+    </message>
+    <message>
+        <source>Baud rate</source>
+        <translation>Baudrate</translation>
+    </message>
+    <message>
+        <source>off</source>
+        <translation>aus</translation>
+    </message>
+    <message>
+        <source>8N1 on J7</source>
+        <translation>8N1 an J7</translation>
+    </message>
+    <message>
+        <source>Show hex</source>
+        <translation>Hex anzeigen</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>Nothing received yet</source>
+        <translation>Noch nichts empfangen</translation>
+    </message>
+    <message>
+        <source>Choose a baud rate to switch the UART on</source>
+        <translation>Baudrate wählen, um den UART einzuschalten</translation>
+    </message>
+    <message>
+        <source>Bytes in hex, e.g. 2a 49 44 4e 3f 0a</source>
+        <translation>Bytes in Hex, z. B. 2a 49 44 4e 3f 0a</translation>
+    </message>
+    <message>
+        <source>Text to send</source>
+        <translation>Zu sendender Text</translation>
+    </message>
+    <message>
+        <source>Hex</source>
+        <translation>Hex</translation>
+    </message>
+    <message>
+        <source>+ CR LF</source>
+        <translation>+ CR LF</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Senden</translation>
     </message>
 </context>
 <context>
@@ -1752,6 +2006,10 @@
     <message>
         <source>Firmware…</source>
         <translation>Firmware…</translation>
+    </message>
+    <message>
+        <source>Diagnostics…</source>
+        <translation>Diagnose…</translation>
     </message>
     <message>
         <source>Settings cannot be changed while a test is running</source>

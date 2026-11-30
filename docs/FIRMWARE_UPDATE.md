@@ -12,10 +12,16 @@ reconnects) the app asks the controller what is fitted:
 | Board | Found through | Update | Image |
 |-------|---------------|--------|-------|
 | Main controller | the connection itself | STM32 ROM bootloader over the FT230X | `instaprobe_main.bin` |
-| Gantry 1–4 (CAN node 1–4) | `gantry.info` | CAN bootloader | `instaprobe_gantry.bin` |
-| Reference board 1–2 (CAN node 9–10) | `meas.info` | CAN bootloader (shared with the gantries) | `instaprobe_reference.bin` |
-| Probe head 1–4 (CAN node 5–8) | with its gantry | listed only: no CAN bootloader, flash over SWD | `instaprobe_probe.bin` |
+| Gantry 1–4 (CAN node 1–4) | `sys.nodes` | CAN bootloader | `instaprobe_gantry.bin` |
+| Reference board 1–2 (CAN node 9–10) | `sys.nodes` | CAN bootloader (shared with the gantries) | `instaprobe_reference.bin` |
+| Probe head 1–4 (CAN node 5–8) | `sys.nodes` | CAN bootloader (shared with the gantries) | `instaprobe_probe.bin` |
 | Board waiting in its bootloader | `BL_HELLO` frames, listened for 1.5 s | CAN bootloader, selected by UID | gantry or reference image, as fitted |
+
+`sys.nodes` / `sys.node` also give each board's firmware version, and a
+board that stopped answering is shown as not responding. Controller firmware
+without `sys.nodes` is handled as before: gantries from `gantry.info`,
+reference boards from `meas.info`, and probe heads listed without an update
+(their firmware of that generation had no bootloader).
 
 Images whose name clearly belongs to another board (`instaprobe_gantry…` for a
 reference board, any `…_bl.bin` bootloader) are refused before anything is
@@ -26,13 +32,18 @@ sent. Renamed files such as `gantry-1.3.bin` are accepted.
 2. The firmware switches the gantry outputs off and restarts into the STM32 ROM
    bootloader.
 3. A worker thread takes over the same FT230X port at 115200 8E1 (ST AN3155):
-   identify (STM32F103C8 only), mass erase, write, read back, start.
+   identify (STM32F103C8 only), erase only the pages the image needs, write,
+   read back, start.
 4. The app reconnects.
+
+The last flash page (`0x0800FC00`) holds the production data block
+(serial number, hardware revision). It is never erased: there is no mass
+erase, and images larger than 63 KB are refused before anything is sent.
 
 For recovery, tick *already in the ROM bootloader* after bridging BOOT0 and
 resetting the board.
 
-**Gantries and reference boards** are updated over CAN through the
+**Gantries, probe heads and reference boards** are updated over CAN through the
 controller's `can.send` / `can.recv`:
 1. A running board, addressed by node id, restarts into its bootloader.
 2. The app selects it by the UID hash from its `HELLO` frame.

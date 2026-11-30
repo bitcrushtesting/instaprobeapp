@@ -330,7 +330,7 @@ QString FirmwareUpdater::imageMismatch(const QString &kind, const QString &fileN
         if (!name.contains(QStringLiteral("instaprobe_") + other))
             continue;
         // A node in its bootloader may be a gantry or a reference board.
-        if (kind == QLatin1String("bootloader") && (other == QLatin1String("gantry") || other == QLatin1String("reference")))
+        if (kind == QLatin1String("bootloader") && other != QLatin1String("main"))
             continue;
         if (name.endsWith(QLatin1String("_bl.bin")))
             return tr("%1 is a bootloader image; it is flashed over SWD, not by the app").arg(QFileInfo(fileName).fileName());
@@ -356,15 +356,46 @@ void FirmwareUpdater::discover()
         emit devicesChanged();
         return;
     }
-    QString mainDetail = m_machine->firmware();
+    QStringList mainDetail{m_machine->firmware()};
+    if (!m_machine->boardSerial().isEmpty())
+        mainDetail << tr("serial %1, rev %2").arg(m_machine->boardSerial(), m_machine->hardwareRevision());
     if (!m_machine->serialPort().isEmpty())
-        mainDetail += QStringLiteral(" · ") + m_machine->serialPort();
-    if (!m_machine->controllerSerial().isEmpty())
-        mainDetail += QStringLiteral(" · ") + m_machine->controllerSerial();
-    m_devices.append(device(QStringLiteral("main"), 0, tr("Main controller"), mainDetail.trimmed(), true));
+        mainDetail << m_machine->serialPort();
+    m_devices.append(device(QStringLiteral("main"), 0, tr("Main controller"), mainDetail.join(QStringLiteral(" · ")), true));
     m_discovering = true;
     emit devicesChanged();
-    discoverStep(0);
+
+    // Current firmware lists its CAN nodes (sys.nodes); older firmware only
+    // reports gantries and reference boards.
+    const int gen = m_discoverGeneration;
+    m_machine->queryNodes([this, gen](bool ok, const QVariantList &nodes, const QString &) {
+        if (gen != m_discoverGeneration)
+            return;
+        if (!ok) {
+            discoverStep(0);
+            return;
+        }
+        for (const QVariant &v : nodes) {
+            const QVariantMap n = v.toMap();
+            const int node = n.value(QStringLiteral("node")).toInt();
+            const QString type = n.value(QStringLiteral("type")).toString();
+            const bool alive = n.value(QStringLiteral("alive")).toBool();
+            QString detail = tr("CAN node %1 · firmware %2").arg(node).arg(n.value(QStringLiteral("firmware")).toString());
+            if (!alive)
+                detail += QStringLiteral(" · ") + tr("not responding");
+            if (type == QLatin1String("gantry") && node >= 1 && node <= 4)
+                m_devices.append(device(QStringLiteral("gantry"), node,
+                                        tr("Gantry %1 (%2)").arg(node).arg(QLatin1String(kGantryPositions[node - 1])),
+                                        detail, alive));
+            else if (type == QLatin1String("probe") && node >= 5 && node <= 8)
+                m_devices.append(device(QStringLiteral("probe"), node, tr("Probe head %1").arg(node - 4), detail, alive));
+            else if (type == QLatin1String("measure"))
+                m_devices.append(device(QStringLiteral("reference"), node,
+                                        tr("Reference board %1").arg(node - int(IPCAN_NODE_MEAS(0)) + 1), detail, alive));
+        }
+        emit devicesChanged();
+        discoverStep(2);
+    });
 }
 
 void FirmwareUpdater::discoverStep(int step)
@@ -395,7 +426,7 @@ void FirmwareUpdater::discoverStep(int step)
                     if (n < 1 || n > 4)
                         continue;
                     m_devices.append(device(QStringLiteral("probe"), IPCAN_NODE_PROBE(n - 1), tr("Probe head %1").arg(n),
-                                            tr("CAN node %1 · no CAN bootloader: flash instaprobe_probe.bin over SWD")
+                                            tr("CAN node %1 · older controller firmware: update the main controller first, or flash over SWD")
                                                 .arg(IPCAN_NODE_PROBE(n - 1)),
                                             false));
                 }
@@ -447,7 +478,7 @@ void FirmwareUpdater::finishDiscovery()
         const QVariantMap b = v.toMap();
         const QString uid = b.value(QStringLiteral("uid")).toString();
         m_devices.append(device(QStringLiteral("bootloader"), 0, tr("Board in bootloader %1").arg(uid),
-                                tr("bootloader v%1 · %2 · gantry or reference board")
+                                tr("bootloader v%1 · %2 · gantry, probe head or reference board")
                                     .arg(b.value(QStringLiteral("version")).toInt())
                                     .arg(b.value(QStringLiteral("appValid")).toBool() ? tr("firmware valid") : tr("no firmware")),
                                 true, uid));

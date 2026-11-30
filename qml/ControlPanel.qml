@@ -163,6 +163,52 @@ PanelFrame {
                 onClicked: App.machine.homeAll()
             }
         }
+        // Probe head: needle rotation, open-drain output, extension UART.
+        GridLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 6
+            columns: 3
+            columnSpacing: 6
+            rowSpacing: 4
+            enabled: App.machine.connected && !App.runner.running && root.head !== null
+
+            Label { text: qsTr("Needle"); color: Theme.textDim }
+            NumberField {
+                id: angleField
+                Layout.fillWidth: true
+                decimals: 1
+                value: root.head && root.head.angleKnown ? root.head.angle : 0
+                onModified: (v) => value = v
+                ToolTip.visible: hovered
+                ToolTip.text: root.head && root.head.angleKnown
+                              ? qsTr("Rotation of the tilted needle, now %1°").arg(root.head.angle.toFixed(1))
+                              : qsTr("Home the head to reference the needle rotation")
+            }
+            Button {
+                text: qsTr("Turn")
+                enabled: root.head && root.head.angleKnown && !root.head.probeDown && !root.head.busy
+                onClicked: App.machine.rotate(root.activeHead, angleField.value)
+            }
+
+            Label { text: qsTr("Output"); color: Theme.textDim }
+            Slider {
+                id: doutSlider
+                Layout.fillWidth: true
+                from: 0; to: 100; stepSize: 5
+                value: root.head ? root.head.dout : 0
+                onPressedChanged: if (!pressed) App.machine.setDout(root.activeHead, Math.round(value))
+            }
+            Label { text: Math.round(doutSlider.value) + " %"; font.family: Theme.monoFont; Layout.minimumWidth: 44 }
+
+            Item { Layout.preferredWidth: 1 }
+            Button {
+                Layout.columnSpan: 2
+                Layout.fillWidth: true
+                text: qsTr("Extension UART…")
+                onClicked: uartDialog.open()
+            }
+        }
+
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
@@ -173,6 +219,8 @@ PanelFrame {
                   : qsTr("Alt+arrow keys jog (with Shift: ten steps), Alt+- / Alt+= change the step. Double-click a point on the board to bring the camera there.")
         }
     }
+
+    ProbeUartDialog { id: uartDialog; head: root.activeHead }
 
     Dialog {
         id: goToDialog

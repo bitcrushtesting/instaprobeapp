@@ -36,6 +36,12 @@ class HeadState : public QObject
     Q_PROPERTY(bool homed READ homed NOTIFY changed)
     Q_PROPERTY(QString state READ state NOTIFY changed)
     Q_PROPERTY(QString fault READ fault NOTIFY changed)
+    // Probe head I/O (firmware with a rotating needle): angle of the tilted
+    // needle (valid once the rotation is homed), light on/off, output duty %.
+    Q_PROPERTY(bool angleKnown READ angleKnown NOTIFY changed)
+    Q_PROPERTY(double angle READ angle NOTIFY changed)
+    Q_PROPERTY(bool light READ light NOTIFY changed)
+    Q_PROPERTY(int dout READ dout NOTIFY changed)
 
    public:
     explicit HeadState(int index, QObject *parent = nullptr) : QObject(parent), m_index(index) {}
@@ -49,8 +55,13 @@ class HeadState : public QObject
     bool homed() const { return m_homed; }
     QString state() const { return m_state; }
     QString fault() const { return m_fault; }
+    bool angleKnown() const { return m_angleKnown; }
+    double angle() const { return m_angle; }
+    bool light() const { return m_light; }
+    int dout() const { return m_dout; }
 
     void update(QPointF pos, bool probeDown, const QString &state);
+    void updateIo(bool angleKnown, double angle, bool light, int dout);
     void setBusy(bool busy);
     void setHomed(bool homed);
     void setFault(const QString &fault);
@@ -66,6 +77,10 @@ class HeadState : public QObject
     bool m_homed = false;
     QString m_state = QStringLiteral("unknown");
     QString m_fault;
+    bool m_angleKnown = false;
+    double m_angle = 0;
+    bool m_light = false;
+    int m_dout = 0;
 };
 
 // High level, asynchronous machine API on top of a MachineLink.
@@ -78,6 +93,9 @@ class Machine : public QObject
     Q_PROPERTY(bool simulated READ simulated NOTIFY connectedChanged)
     Q_PROPERTY(QString linkName READ linkName NOTIFY connectedChanged)
     Q_PROPERTY(QString firmware READ firmware NOTIFY connectedChanged)
+    // From `version`, once the controller's production data block is written.
+    Q_PROPERTY(QString boardSerial READ boardSerial NOTIFY connectedChanged)
+    Q_PROPERTY(QString hardwareRevision READ hardwareRevision NOTIFY connectedChanged)
     Q_PROPERTY(QStringList availablePorts READ availablePorts NOTIFY availablePortsChanged)
     // [{name, label, instaprobe}] for the port selector.
     Q_PROPERTY(QVariantList ports READ ports NOTIFY availablePortsChanged)
@@ -105,6 +123,8 @@ class Machine : public QObject
     bool simulated() const;
     QString linkName() const;
     QString firmware() const { return m_firmware; }
+    QString boardSerial() const { return m_boardSerial; }
+    QString hardwareRevision() const { return m_hwRev; }
     QStringList availablePorts() const { return m_ports; }
     QVariantList ports() const;
     bool searching() const { return m_searching; }
@@ -152,6 +172,25 @@ class Machine : public QObject
     Q_INVOKABLE void setProbe(int head, bool down);
     Q_INVOKABLE void emergencyStop();
 
+    // Probe head I/O. Errors go to error(); the head state is refreshed after.
+    Q_INVOKABLE void setLight(int head, bool on, int duty = 100);
+    Q_INVOKABLE void rotate(int head, double angle);
+    Q_INVOKABLE void setDout(int head, int duty);
+    // Extension UART on the probe head (J7, 8N1), bridged over CAN.
+    Q_INVOKABLE void uartConfigure(int head, int baud);  // 0 = off
+    Q_INVOKABLE void uartSend(int head, const QString &data, bool hex);
+    Q_INVOKABLE void uartPoll(int head);  // drains the receive buffer -> uartReceived
+
+    // Diagnostics (results arrive as signals).
+    Q_INVOKABLE void runSelfTest();
+    Q_INVOKABLE void readProductionData();
+    Q_INVOKABLE void listNodes();
+    Q_INVOKABLE void rediscoverNodes();
+    // For FirmwareUpdater: every assigned CAN node with its sys.node details
+    // ({node, type, uid, firmware, protocol, position, alive, ageMs}).
+    // ok = false: the controller firmware has no sys.nodes.
+    void queryNodes(std::function<void(bool ok, const QVariantList &nodes, const QString &error)> done);
+
     // Asynchronous primitives used by the test runner. `done` is called once
     // the motion has finished (status reports idle) or failed.
     void moveHead(int head, QPointF target, Done done);
@@ -172,6 +211,10 @@ class Machine : public QObject
     void connectedChanged();
     void availablePortsChanged();
     void emergencyStopRequested();
+    void uartReceived(int head, const QString &text, const QString &hex);
+    void selfTestFinished(bool ok, const QString &verdict, const QVariantList &checks);  // [{name, status, detail}]
+    void productionDataRead(bool ok, const QVariantMap &data, const QString &error);
+    void nodesListed(bool ok, const QVariantList &nodes, const QString &state);
     void searchingChanged();
     void autoConnectChanged();
     void searchFinished(bool found);
@@ -220,5 +263,7 @@ class Machine : public QObject
     bool m_showAllPorts = false;
     QTimer m_hotplug;
     QString m_firmware;
+    QString m_boardSerial;
+    QString m_hwRev;
     QTimer m_idlePoll;
 };

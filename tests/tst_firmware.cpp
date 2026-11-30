@@ -152,6 +152,8 @@ class FakeRom : public Stm32RomIo
     int failWriteAt = -1;
     bool synced = false;
     bool started = false;
+    bool extendedErase = false;  // advertise 0x44 instead of 0x43
+    bool massErased = false;     // would have wiped the production data
 
     bool write(const QByteArray &data) override
     {
@@ -168,7 +170,7 @@ class FakeRom : public Stm32RomIo
     void clearInput() override { m_out.clear(); }
 
    private:
-    enum State { Idle, Cmd2, Addr, ReadLen, WriteN, WriteData, WriteChk, EraseBody };
+    enum State { Idle, Cmd2, Addr, ReadLen, WriteN, WriteData, WriteChk, EraseCount, ErasePages };
     State m_state = Idle;
     quint8 m_cmd = 0;
     QByteArray m_acc;
@@ -212,7 +214,8 @@ class FakeRom : public Stm32RomIo
             }
             switch (m_cmd) {
             case Stm32Rom::Get:
-                m_out += QByteArray::fromHex("790b22000102112131436373829279");
+                m_out += QByteArray::fromHex(extendedErase ? "790b22000102112131446373829279"
+                                                           : "790b22000102112131436373829279");
                 return expect(Idle, 1);
             case Stm32Rom::GetId:
                 reply(Stm32Rom::Ack);
@@ -227,8 +230,13 @@ class FakeRom : public Stm32RomIo
                 reply(Stm32Rom::Ack);
                 return expect(Addr, 5);
             case Stm32Rom::Erase:
+            case Stm32Rom::ExtErase:
+                if ((m_cmd == Stm32Rom::ExtErase) != extendedErase) {
+                    reply(Stm32Rom::Nack);
+                    return expect(Idle, 1);
+                }
                 reply(Stm32Rom::Ack);
-                return expect(EraseBody, 2);
+                return expect(EraseCount, extendedErase ? 2 : 1);
             default:
                 reply(Stm32Rom::Nack);
                 return expect(Idle, 1);
@@ -278,14 +286,39 @@ class FakeRom : public Stm32RomIo
             }
             return expect(Idle, 1);
         }
-        case EraseBody:
-            if (a == QByteArray::fromHex("ff00")) {
-                flash.fill(char(0xFF));
-                reply(Stm32Rom::Ack);
-            } else {
+        case EraseCount: {
+            // Mass erase: 0xFF (+ checksum 0x00), or 0xFFFF (+ 0x00) for 0x44.
+            const bool mass = extendedErase ? (quint8(a[0]) == 0xFF && quint8(a[1]) == 0xFF) : quint8(a[0]) == 0xFF;
+            const int pages = mass ? 0 : (extendedErase ? qFromBigEndian<quint16>(a.constData()) : quint8(a[0])) + 1;
+            m_acc = a;
+            m_state = ErasePages;
+            m_want = a.size() + (mass ? 1 : pages * (extendedErase ? 2 : 1) + 1);
+            return;
+        }
+        case ErasePages: {
+            quint8 x = 0;
+            for (int i = 0; i < a.size() - 1; ++i)
+                x ^= quint8(a[i]);
+            const int width = extendedErase ? 2 : 1;
+            const int head = width;
+            const bool mass = a.size() == head + 1;
+            if (x != quint8(a.back()) && !(mass && quint8(a.back()) == 0x00)) {
                 reply(Stm32Rom::Nack);
+                return expect(Idle, 1);
             }
+            if (mass) {
+                massErased = true;
+                flash.fill(char(0xFF));
+            } else {
+                for (int i = head; i < a.size() - 1; i += width) {
+                    const int page = width == 2 ? qFromBigEndian<quint16>(a.constData() + i) : quint8(a[i]);
+                    flash.replace(page * int(Stm32Rom::kPageSize), int(Stm32Rom::kPageSize),
+                                  QByteArray(int(Stm32Rom::kPageSize), char(0xFF)));
+                }
+            }
+            reply(Stm32Rom::Ack);
             return expect(Idle, 1);
+        }
         }
     }
 };
@@ -371,9 +404,20 @@ class TstFirmware : public QObject
         QCOMPARE(CanUpdater::crc32("123456789"), 0xCBF43926u);
     }
 
+    void mainFlashSuccess_data()
+    {
+        QTest::addColumn<bool>("extended");
+        QTest::newRow("erase 0x43") << false;
+        QTest::newRow("extended erase 0x44") << true;
+    }
     void mainFlashSuccess()
     {
+        QFETCH(bool, extended);
         FakeRom rom;
+        rom.extendedErase = extended;
+        rom.flash.fill(char(0x5A));  // old firmware everywhere ...
+        const QByteArray pdb = QByteArray("IPM-000123 B production data").leftJustified(int(Stm32Rom::kPageSize), '\0');
+        rom.flash.replace(int(Stm32Rom::kPdbPage * Stm32Rom::kPageSize), pdb.size(), pdb);  // ... and the serial number
         Stm32Rom bl(&rom);
         const QByteArray image = mainImage(23 * 1024 + 7);
         QStringList stages;
@@ -382,10 +426,24 @@ class TstFirmware : public QObject
                 stages << s;
         });
         QVERIFY2(err.isEmpty(), qPrintable(err));
+        QVERIFY(!rom.massErased);
         QCOMPARE(rom.flash.left(image.size()), image);
-        QVERIFY(rom.flash.mid(image.size()).count(char(0xFF)) == rom.flash.size() - image.size());
+        // The rest of the image's last page is erased; pages beyond it are untouched.
+        QCOMPARE(rom.flash.mid(image.size(), 24 * 1024 - image.size()).count(char(0xFF)), 24 * 1024 - image.size());
+        QCOMPARE(rom.flash.mid(int(Stm32Rom::kPdbPage * Stm32Rom::kPageSize)), pdb);
         QVERIFY(rom.started);
         QCOMPARE(stages, (QStringList{"connecting", "erasing", "writing", "verifying", "starting"}));
+    }
+
+    void mainImageMustNotReachProductionData()
+    {
+        FakeRom rom;
+        Stm32Rom bl(&rom);
+        QVERIFY(Stm32Rom::checkImage(mainImage(int(Stm32Rom::kAppMaxSize))).isEmpty());
+        const QString err = bl.flash(mainImage(int(Stm32Rom::kAppMaxSize) + 4));
+        QVERIFY2(err.contains(QLatin1String("production data")), qPrintable(err));
+        QVERIFY(!rom.synced);  // refused before talking to the bootloader
+        QVERIFY(!bl.erasePages({quint16(Stm32Rom::kPdbPage)}).isEmpty());
     }
 
     void mainWriteNackAborts()

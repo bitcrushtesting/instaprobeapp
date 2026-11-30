@@ -43,6 +43,7 @@ ApplicationWindow {
         onHelpClicked: shortcutsDialog.open()
         onReportProblemClicked: problemReportDialog.openFor(false)
         onPrivacyClicked: settingsDialog.openTab(settingsDialog.privacyTab)
+        onDiagnosticsClicked: diagnosticsDialog.open()
     }
 
     footer: FooterBar {
@@ -173,7 +174,14 @@ ApplicationWindow {
 
     ImportDialog { id: importDialog }
     AlignmentDialog { id: alignmentDialog; activeHead: root.activeHead; onActiveHeadSelected: (h) => root.activeHead = h }
-    SettingsDialog { id: settingsDialog; onReportProblemRequested: problemReportDialog.openFor(false) }
+    SettingsDialog {
+        id: settingsDialog
+        onReportProblemRequested: problemReportDialog.openFor(false)
+        onDiagnosticsRequested: diagnosticsDialog.open()
+        onFirmwareRequested: firmwareDialog.open()
+    }
+    DiagnosticsDialog { id: diagnosticsDialog }
+    FirmwareDialog { id: firmwareDialog }
     ConsentDialog { id: consentDialog; onAnswered: root.afterConsent() }
     ProblemReportDialog { id: problemReportDialog }
 

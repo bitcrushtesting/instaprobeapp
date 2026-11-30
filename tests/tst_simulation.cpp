@@ -55,7 +55,7 @@ class TestSimulation : public QObject
     void singleHeadUsesReference();
     void apiTransfersTestPoints();
     void nonContiguousGantries();
-    void poweredBoardAbortsAndNoLight();
+    void poweredBoardAborts();
     void updateCheck();
     void classifiesUsbPorts();
     void findsControllerOnSerialPort();
@@ -64,6 +64,7 @@ class TestSimulation : public QObject
     void twoReferenceBoards();
     void firmwareDiscovery();
     void telemetryNeedsConsent();
+    void probeIoAndDiagnostics();
 
    private:
     bool waitIdle(int timeoutMs = 20000);
@@ -352,9 +353,8 @@ void TestSimulation::nonContiguousGantries()
     QVERIFY(QLineF(app->machine()->head(2)->pos(), QPointF(150, 100)).length() < 0.01);
 }
 
-// The reference board refuses resistance measurements on a live circuit,
-// and has no lighting.
-void TestSimulation::poweredBoardAbortsAndNoLight()
+// The reference board refuses resistance measurements on a live circuit.
+void TestSimulation::poweredBoardAborts()
 {
     MachineConfig mc = MachineConfig::defaults(2);
     mc.boardSideUp = BoardSide::Bottom;
@@ -366,14 +366,6 @@ void TestSimulation::poweredBoardAbortsAndNoLight()
     SimulatedLink *sim = app->machine()->simulator();
     QVERIFY(sim);
 
-    // No lighting: the controller rejects the command.
-    LinkReply light;
-    bool done = false;
-    sim->request(QStringLiteral("gantry.light"), {{QStringLiteral("gantry"), QStringLiteral("1")}, {QStringLiteral("on"), QStringLiteral("1")}},
-                 [&](const LinkReply &r) { light = r; done = true; });
-    QTRY_VERIFY(done);
-    QVERIFY(!light.ok);
-    QCOMPARE(light.message, QStringLiteral("no lighting fitted"));
 
     // Powered board: the run stops after the first refused measurement.
     sim->setPowered(true);
@@ -742,24 +734,42 @@ void TestSimulation::firmwareDiscovery()
     MachineConfig mc = MachineConfig::defaults(4);
     app->settings()->setConfig(mc);
     app->machine()->connectSimulator();
+    QTRY_VERIFY(!app->machine()->boardSerial().isEmpty());  // version handshake done
     FirmwareUpdater *u = app->updater();
     u->discover();
     QTRY_VERIFY(!u->discovering());
 
-    QMap<QString, QVariantMap> byKey;
-    for (const QVariant &v : u->devices())
-        byKey.insert(v.toMap().value(QStringLiteral("key")).toString(), v.toMap());
-    QVERIFY(byKey.contains(QStringLiteral("main:0")));
+    auto devices = [u] {
+        QMap<QString, QVariantMap> byKey;
+        for (const QVariant &v : u->devices())
+            byKey.insert(v.toMap().value(QStringLiteral("key")).toString(), v.toMap());
+        return byKey;
+    };
+    // Current controller firmware: every node from sys.nodes, with versions.
+    QMap<QString, QVariantMap> byKey = devices();
+    QVERIFY(byKey.value(QStringLiteral("main:0")).value(QStringLiteral("detail")).toString().contains(QLatin1String("IPM-SIM-0001")));
     for (int n = 1; n <= 4; ++n) {
         QVERIFY(byKey.value(QStringLiteral("gantry:%1").arg(n)).value(QStringLiteral("updatable")).toBool());
-        // Probe heads have no CAN bootloader: listed, but not updatable.
-        QVERIFY(byKey.contains(QStringLiteral("probe:%1").arg(4 + n)));
-        QVERIFY(!byKey.value(QStringLiteral("probe:%1").arg(4 + n)).value(QStringLiteral("updatable")).toBool());
+        const QVariantMap probe = byKey.value(QStringLiteral("probe:%1").arg(4 + n));
+        QVERIFY(probe.value(QStringLiteral("updatable")).toBool());  // probe heads have the CAN bootloader now
+        QCOMPARE(probe.value(QStringLiteral("image")).toString(), QStringLiteral("instaprobe_probe.bin"));
+        QVERIFY(probe.value(QStringLiteral("detail")).toString().contains(QLatin1String("1.2")));
     }
     QCOMPARE(byKey.value(QStringLiteral("reference:9")).value(QStringLiteral("image")).toString(),
              QStringLiteral("instaprobe_reference.bin"));
     QVERIFY(byKey.contains(QStringLiteral("reference:10")));
     QCOMPARE(byKey.size(), 1 + 4 + 4 + 2);
+
+    // Older controller firmware without sys.nodes: gantry.info / meas.info,
+    // probe heads listed but not updatable over CAN.
+    app->machine()->simulator()->setLegacyFirmware(true);
+    u->discover();
+    QTRY_VERIFY(!u->discovering());
+    byKey = devices();
+    QCOMPARE(byKey.size(), 1 + 4 + 4 + 2);
+    QVERIFY(byKey.value(QStringLiteral("gantry:1")).value(QStringLiteral("updatable")).toBool());
+    QVERIFY(!byKey.value(QStringLiteral("probe:5")).value(QStringLiteral("updatable")).toBool());
+    app->machine()->simulator()->setLegacyFirmware(false);
 
     // Images of another board are refused before anything is sent.
     QVERIFY(!FirmwareUpdater::imageMismatch(QStringLiteral("reference"), QStringLiteral("/fw/instaprobe_gantry.bin")).isEmpty());
@@ -768,6 +778,8 @@ void TestSimulation::firmwareDiscovery()
     QVERIFY(FirmwareUpdater::imageMismatch(QStringLiteral("gantry"), QStringLiteral("gantry-1.3.bin")).isEmpty());
     QVERIFY(FirmwareUpdater::imageMismatch(QStringLiteral("bootloader"), QStringLiteral("instaprobe_reference.bin")).isEmpty());
     QVERIFY(!FirmwareUpdater::imageMismatch(QStringLiteral("bootloader"), QStringLiteral("instaprobe_main.bin")).isEmpty());
+    QVERIFY(FirmwareUpdater::imageMismatch(QStringLiteral("bootloader"), QStringLiteral("instaprobe_probe.bin")).isEmpty());
+    QVERIFY(!FirmwareUpdater::imageMismatch(QStringLiteral("probe"), QStringLiteral("instaprobe_gantry.bin")).isEmpty());
     QSignalSpy finished(u, &FirmwareUpdater::finished);
     u->updateDevice(byKey.value(QStringLiteral("probe:5")), QUrl::fromLocalFile(QStringLiteral("/fw/instaprobe_probe.bin")), {}, false);
     QCOMPARE(finished.count(), 1);
@@ -881,6 +893,81 @@ void TestSimulation::telemetryNeedsConsent()
     clean.startSession();
     QVERIFY(!clean.previousSessionCrashed());
     clean.endSession();
+}
+
+// Probe head light, needle rotation, output and extension UART; controller
+// self-test, production data and node list.
+void TestSimulation::probeIoAndDiagnostics()
+{
+    MachineConfig mc = MachineConfig::defaults(2);
+    mc.settleMs = 0;
+    app->settings()->setConfig(mc);
+    Machine *m = app->machine();
+    m->connectSimulator();
+    QTRY_VERIFY(!m->boardSerial().isEmpty());
+    QCOMPARE(m->boardSerial(), QStringLiteral("IPM-SIM-0001"));
+    QCOMPARE(m->hardwareRevision(), QStringLiteral("B"));
+    QSignalSpy errors(m, &Machine::error);
+
+    // Rotation needs homing (which homes the rotation too).
+    HeadState *h = m->head(0);
+    m->rotate(0, 30);
+    QTRY_COMPARE(errors.count(), 1);
+    QVERIFY(errors.last().first().toString().contains(QLatin1String("rotation not homed")));
+    m->homeAll();
+    QTRY_VERIFY_WITH_TIMEOUT(m->allHomed(), 20000);
+    m->rotate(0, 37.5);
+    QTRY_VERIFY(h->angleKnown() && qAbs(h->angle() - 37.5) < 1e-6);
+    // Never with the needle in the board.
+    m->setProbe(0, true);
+    QTRY_VERIFY(h->probeDown() && !h->busy());
+    m->rotate(0, 90);
+    QTRY_COMPARE(errors.count(), 2);
+    QVERIFY(errors.last().first().toString().contains(QLatin1String("probe is down")));
+    m->setProbe(0, false);
+    QTRY_VERIFY(!h->probeDown() && !h->busy());
+
+    m->setLight(0, true, 60);
+    QTRY_VERIFY(h->light());
+    m->setLight(0, false);
+    QTRY_VERIFY(!h->light());
+    m->setDout(1, 25);
+    QTRY_COMPARE(m->head(1)->dout(), 25);
+
+    // Extension UART, looped back in the simulator; longer data is split
+    // into 15-byte requests.
+    QSignalSpy rx(m, &Machine::uartReceived);
+    m->uartSend(0, QStringLiteral("x"), false);
+    QTRY_COMPARE(errors.count(), 3);
+    QVERIFY(errors.last().first().toString().contains(QLatin1String("uart is off")));
+    m->uartConfigure(0, 115200);
+    const QString msg = QStringLiteral("*IDN? from the instaprobe head\n");
+    m->uartSend(0, msg, false);
+    QTest::qWait(50);
+    m->uartPoll(0);
+    QString got;
+    QTRY_VERIFY((got = [&] { QString t; for (const auto &a : rx) t += a.at(1).toString(); return t; }()) == msg);
+    QCOMPARE(rx.first().first().toInt(), 0);
+    m->uartSend(0, QStringLiteral("00 ff 7f"), true);
+    QTest::qWait(50);
+    m->uartPoll(0);
+    QTRY_VERIFY(rx.last().at(2).toString() == QLatin1String("00 ff 7f"));
+
+    // Diagnostics.
+    QSignalSpy selftest(m, &Machine::selfTestFinished);
+    m->runSelfTest();
+    QTRY_COMPARE(selftest.count(), 1);
+    QCOMPARE(selftest.first().at(1).toString(), QStringLiteral("pass"));
+    QCOMPARE(selftest.first().at(2).toList().size(), 7);
+    QSignalSpy pdb(m, &Machine::productionDataRead);
+    m->readProductionData();
+    QTRY_COMPARE(pdb.count(), 1);
+    QCOMPARE(pdb.first().at(1).toMap().value(QStringLiteral("serial")).toString(), QStringLiteral("IPM-SIM-0001"));
+    QSignalSpy nodes(m, &Machine::nodesListed);
+    m->listNodes();
+    QTRY_COMPARE(nodes.count(), 1);
+    QCOMPARE(nodes.first().at(1).toList().size(), 2 + 2 + 1);  // 2 gantries, 2 probe heads, 1 reference board
+    QCOMPARE(nodes.first().at(1).toList().first().toMap().value(QStringLiteral("type")).toString(), QStringLiteral("gantry"));
 }
 
 QTEST_MAIN(TestSimulation)

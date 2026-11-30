@@ -22,15 +22,17 @@ class Machine;
 // bootloader on the same FT230X port (115200 8E1, AN3155) in a worker
 // thread; the link is reconnected afterwards.
 //
-// Gantries and reference boards: the shared CAN bootloader, driven through
-// the controller's `can.send` / `can.recv` (instaprobe::CanUpdater).
+// Gantries, probe heads and reference boards: the shared CAN bootloader,
+// driven through the controller's `can.send` / `can.recv`
+// (instaprobe::CanUpdater).
 //
-// discover() lists every board the controller reports (main controller,
-// gantries from `gantry.info`, reference boards from `meas.info`, probe
-// heads, and nodes waiting in their bootloader) in `devices`:
+// discover() lists every board in `devices`: the main controller, the CAN
+// nodes the controller reports (`sys.nodes` / `sys.node`, with firmware
+// versions; older controller firmware: `gantry.info` and `meas.info`), and
+// nodes waiting in their bootloader:
 //   [{key, kind, node, uid, title, detail, image, updatable}]
-// kind: "main", "gantry", "reference", "probe" (no bootloader: SWD only) or
-// "bootloader" (a node without valid firmware, or caught after power-up).
+// kind: "main", "gantry", "probe", "reference" or "bootloader" (a node
+// without valid firmware, or caught after power-up).
 class FirmwareUpdater : public QObject
 {
     Q_OBJECT

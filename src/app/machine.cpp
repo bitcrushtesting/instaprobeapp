@@ -35,6 +35,17 @@ void HeadState::update(QPointF pos, bool probeDown, const QString &state)
     emit changed();
 }
 
+void HeadState::updateIo(bool angleKnown, double angle, bool light, int dout)
+{
+    if (angleKnown == m_angleKnown && qFuzzyCompare(angle + 1000.0, m_angle + 1000.0) && light == m_light && dout == m_dout)
+        return;
+    m_angleKnown = angleKnown;
+    m_angle = angle;
+    m_light = light;
+    m_dout = dout;
+    emit changed();
+}
+
 void HeadState::setHomed(bool homed)
 {
     if (homed == m_homed)
@@ -333,6 +344,8 @@ void Machine::attach(MachineLink *link)
     }
     m_link = link;
     m_firmware.clear();
+    m_boardSerial.clear();
+    m_hwRev.clear();
     m_controllerSerial.clear();
     m_onlineBoards.clear();
     m_boardsReported = false;
@@ -411,6 +424,8 @@ void Machine::handshake()
             return;
         }
         m_firmware = QStringLiteral("%1 %2").arg(r.message, r.data.value(QStringLiteral("firmware")).toString());
+        m_boardSerial = r.data.value(QStringLiteral("serial")).toString();
+        m_hwRev = r.data.value(QStringLiteral("hw_rev")).toString();
         emit connectedChanged();
         emit info(QStringLiteral("Connected to %1 (%2)").arg(linkName(), m_firmware));
     });
@@ -482,6 +497,12 @@ void Machine::pollStatus(int head, std::function<void(bool, const QString &, con
                                             r.data.value(QStringLiteral("y")).toString().toDouble());
                             hs->update(p, r.data.value(QStringLiteral("z")).toString() == QLatin1String("down"), state);
                             hs->setFault(state == QLatin1String("fault") ? r.message : QString());
+                            // Probe head I/O; absent on older firmware.
+                            bool angleOk = false;
+                            const double angle = r.data.value(protocol::kAngle).toString().toDouble(&angleOk);
+                            hs->updateIo(angleOk, angleOk ? angle : 0.0,
+                                         r.data.value(QStringLiteral("light")).toString() == QLatin1String("1"),
+                                         r.data.value(QStringLiteral("dout")).toString().toInt());
                         }
                         if (done)
                             done(r.ok, r.ok ? state : QString(), r.ok ? r.message : r.message);
@@ -718,6 +739,199 @@ void Machine::emergencyStop()
     m_link->request(protocol::kGantryStop, {}, [this](const LinkReply &r) {
         if (!r.ok)
             emit error(QStringLiteral("STOP not acknowledged: %1").arg(r.message));
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Probe head I/O
+
+void Machine::setLight(int head, bool on, int duty)
+{
+    if (!m_link || head < 0 || head >= kMaxHeads)
+        return;
+    QVariantMap params{{protocol::kGantry, gantry(head)}, {QStringLiteral("on"), on ? QStringLiteral("1") : QStringLiteral("0")}};
+    if (on)
+        params.insert(protocol::kDuty, QString::number(std::clamp(duty, 0, 100)));
+    m_link->request(protocol::kGantryLight, params, [this, head](const LinkReply &r) {
+        if (!r.ok)
+            emit error(tr("%1: light: %2").arg(headName(head), r.message));
+        pollStatus(head, {});
+    });
+}
+
+void Machine::rotate(int head, double angle)
+{
+    if (!m_link || head < 0 || head >= kMaxHeads)
+        return;
+    const QVariantMap params{{protocol::kGantry, gantry(head)}, {protocol::kAngle, QString::number(angle, 'f', 3)}};
+    m_link->request(protocol::kGantryRotate, params, [this, head](const LinkReply &r) {
+        if (!r.ok)
+            emit error(tr("%1: rotation: %2").arg(headName(head), r.message));
+        pollStatus(head, {});
+    });
+}
+
+void Machine::setDout(int head, int duty)
+{
+    if (!m_link || head < 0 || head >= kMaxHeads)
+        return;
+    const QVariantMap params{{protocol::kGantry, gantry(head)}, {protocol::kDuty, QString::number(std::clamp(duty, 0, 100))}};
+    m_link->request(protocol::kGantryDout, params, [this, head](const LinkReply &r) {
+        if (!r.ok)
+            emit error(tr("%1: output: %2").arg(headName(head), r.message));
+        pollStatus(head, {});
+    });
+}
+
+void Machine::uartConfigure(int head, int baud)
+{
+    if (!m_link || head < 0 || head >= kMaxHeads)
+        return;
+    const QVariantMap params{{protocol::kGantry, gantry(head)}, {QStringLiteral("baud"), QString::number(baud)}};
+    m_link->request(protocol::kGantryUartConfig, params, [this, head, baud](const LinkReply &r) {
+        if (!r.ok)
+            emit error(tr("%1: UART: %2").arg(headName(head), r.message));
+        else
+            emit info(baud > 0 ? tr("%1: extension UART at %2 baud").arg(headName(head)).arg(baud)
+                               : tr("%1: extension UART off").arg(headName(head)));
+    });
+}
+
+void Machine::uartSend(int head, const QString &data, bool hex)
+{
+    if (!m_link || head < 0 || head >= kMaxHeads)
+        return;
+    const QByteArray bytes = hex ? QByteArray::fromHex(data.toLatin1()) : data.toUtf8();
+    if (bytes.isEmpty())
+        return;
+    // Always sent as hex: no escaping problems with any byte value.
+    for (qsizetype off = 0; off < bytes.size(); off += protocol::kUartChunk) {
+        const QVariantMap params{{protocol::kGantry, gantry(head)},
+                                 {QStringLiteral("hex"), QString::fromLatin1(bytes.mid(off, protocol::kUartChunk).toHex())}};
+        m_link->request(protocol::kGantryUartSend, params, [this, head](const LinkReply &r) {
+            if (!r.ok)
+                emit error(tr("%1: UART: %2").arg(headName(head), r.message));
+        });
+    }
+}
+
+void Machine::uartPoll(int head)
+{
+    if (!m_link || head < 0 || head >= kMaxHeads)
+        return;
+    QPointer<Machine> self(this);
+    m_link->request(protocol::kGantryUartRecv, {{protocol::kGantry, gantry(head)}}, [self, head](const LinkReply &r) {
+        if (!self || !r.ok)
+            return;
+        const QByteArray bytes = QByteArray::fromHex(r.data.value(QStringLiteral("hex")).toString().toLatin1());
+        if (!bytes.isEmpty()) {
+            QString text;
+            for (char c : bytes)
+                text += (c >= 0x20 && c < 0x7F) || c == '\n' || c == '\r' || c == '\t' ? QChar::fromLatin1(c) : QChar(0xB7);
+            emit self->uartReceived(head, text, QString::fromLatin1(bytes.toHex(' ')));
+        }
+        if (r.data.value(QStringLiteral("more")).toString() == QLatin1String("1"))
+            self->uartPoll(head);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Diagnostics
+
+void Machine::runSelfTest()
+{
+    if (!m_link) {
+        emit selfTestFinished(false, {}, {});
+        return;
+    }
+    m_link->request(protocol::kSysSelftest, {}, [this](const LinkReply &r) {
+        QVariantList checks;
+        for (auto it = r.data.cbegin(); it != r.data.cend(); ++it) {
+            const QString v = it.value().toString();  // "pass: ...", "warn: ...", "fail: ..."
+            const int colon = v.indexOf(QLatin1Char(':'));
+            checks.append(QVariantMap{{QStringLiteral("name"), it.key()},
+                                      {QStringLiteral("status"), colon > 0 ? v.left(colon).trimmed() : v.trimmed()},
+                                      {QStringLiteral("detail"), colon > 0 ? v.mid(colon + 1).trimmed() : QString()}});
+        }
+        emit selfTestFinished(r.ok, r.ok ? r.message : r.message, checks);
+    });
+}
+
+void Machine::readProductionData()
+{
+    if (!m_link) {
+        emit productionDataRead(false, {}, tr("not connected"));
+        return;
+    }
+    m_link->request(protocol::kSysPdb, {}, [this](const LinkReply &r) {
+        emit productionDataRead(r.ok, r.data, r.ok ? QString() : r.message);
+    });
+}
+
+void Machine::queryNodes(std::function<void(bool, const QVariantList &, const QString &)> done)
+{
+    if (!m_link) {
+        done(false, {}, tr("not connected"));
+        return;
+    }
+    QPointer<Machine> self(this);
+    m_link->request(protocol::kSysNodes, {}, [self, done](const LinkReply &r) {
+        if (!self)
+            return;
+        if (!r.ok) {
+            done(false, {}, r.message);
+            return;
+        }
+        const QStringList ids = r.data.value(QStringLiteral("nodes")).toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
+        auto nodes = std::make_shared<QVariantList>();
+        auto left = std::make_shared<int>(int(ids.size()));
+        const QString state = r.message;
+        if (ids.isEmpty()) {
+            done(true, {}, state);
+            return;
+        }
+        for (const QString &id : ids) {
+            self->m_link->request(protocol::kSysNode, {{QStringLiteral("node"), id.trimmed()}},
+                                  [nodes, left, done, id, state](const LinkReply &n) {
+                                      if (n.ok)
+                                          nodes->append(QVariantMap{
+                                              {QStringLiteral("node"), id.trimmed().toInt()},
+                                              {QStringLiteral("type"), n.data.value(QStringLiteral("type"))},
+                                              {QStringLiteral("uid"), n.data.value(QStringLiteral("uid"))},
+                                              {QStringLiteral("firmware"), n.data.value(QStringLiteral("firmware"))},
+                                              {QStringLiteral("protocol"), n.data.value(QStringLiteral("protocol"))},
+                                              {QStringLiteral("position"), n.data.value(QStringLiteral("position"))},
+                                              {QStringLiteral("alive"), n.data.value(QStringLiteral("alive")) == QLatin1String("1")},
+                                              {QStringLiteral("ageMs"), n.data.value(QStringLiteral("age_ms")).toString().toInt()}});
+                                      if (--*left == 0) {
+                                          std::sort(nodes->begin(), nodes->end(), [](const QVariant &a, const QVariant &b) {
+                                              return a.toMap().value(QStringLiteral("node")).toInt() <
+                                                     b.toMap().value(QStringLiteral("node")).toInt();
+                                          });
+                                          done(true, *nodes, state);
+                                      }
+                                  });
+        }
+    });
+}
+
+void Machine::listNodes()
+{
+    queryNodes([this](bool ok, const QVariantList &nodes, const QString &state) { emit nodesListed(ok, nodes, state); });
+}
+
+void Machine::rediscoverNodes()
+{
+    if (!m_link)
+        return;
+    m_link->request(protocol::kSysDiscover, {}, [this](const LinkReply &r) {
+        if (!r.ok) {
+            emit error(tr("Node discovery refused: %1").arg(r.message));
+            return;
+        }
+        emit info(tr("CAN nodes are being discovered again"));
+        // Discovery takes a moment; list the nodes when it is done.
+        QTimer::singleShot(1500, this, &Machine::listNodes);
     });
 }
 

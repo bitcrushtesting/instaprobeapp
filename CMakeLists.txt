@@ -150,6 +150,8 @@ qt_add_qml_module(appinstaprobe
         qml/FirmwareDialog.qml
         qml/ConsentDialog.qml
         qml/ProblemReportDialog.qml
+        qml/ProbeUartDialog.qml
+        qml/DiagnosticsDialog.qml
         qml/NumberField.qml
 )
 

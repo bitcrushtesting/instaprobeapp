@@ -9,8 +9,8 @@ import Instaprobe
 
 // Firmware update for every board on the machine. The list comes from the
 // controller (App.updater.discover()): main controller (STM32 ROM bootloader
-// via the FT230X), gantries and reference boards (CAN bootloader through the
-// controller), probe heads (SWD only) and boards waiting in their bootloader.
+// via the FT230X), gantries, probe heads and reference boards (CAN
+// bootloader through the controller) and boards waiting in their bootloader.
 Popup {
     id: root
     parent: Overlay.overlay
@@ -189,7 +189,7 @@ Popup {
                                + "verified and reconnected.")
                           : root.selected.kind === "bootloader"
                             ? qsTr("Written over CAN through the main controller. A bootloader does not tell which "
-                                 + "board it is on: use the gantry or the reference board image, as fitted.")
+                                 + "board it is on: use the gantry, probe head or reference board image, as fitted.")
                             : qsTr("Written over CAN through the main controller: the board restarts into its "
                                  + "bootloader, is erased, written, verified and started again.")
                 }

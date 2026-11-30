@@ -67,6 +67,7 @@ Item {
             ["Alt+H", qsTr("Home the selected head")],
             ["Alt+Shift+H", qsTr("Home all heads")],
             ["Alt+P", qsTr("Probe down / up")],
+            ["Alt+L", qsTr("Probe head light on / off")],
             ["Ctrl+D", qsTr("Detect the pad under the camera")],
             ["Ctrl+L", qsTr("Board alignment")],
             ["Ctrl+K", qsTr("Find the controller")]]],
@@ -137,6 +138,11 @@ Item {
         sequence: "Alt+P"
         enabled: root.idle && root.head && root.head.homed && !root.head.busy
         onActivated: App.machine.setProbe(root.activeHead, !root.head.probeDown)
+    }
+    Shortcut {
+        sequence: "Alt+L"
+        enabled: App.machine.connected && root.head
+        onActivated: App.machine.setLight(root.activeHead, !root.head.light)
     }
     Shortcut { sequence: "Ctrl+D"; onActivated: App.camera(root.activeHead).detect() }
     Shortcut { sequence: "Ctrl+L"; enabled: App.testPoints.count > 0; onActivated: root.dialogs.align.open() }

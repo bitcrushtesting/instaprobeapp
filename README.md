@@ -20,6 +20,7 @@ It runs on Windows, macOS and Linux, interactively or headless.
   - Alternatively, import IPC-D-356 netlists or position files.
 - **1 to 4 test heads**
   - Upper and lower heads, each with its own travel area, park position and camera.
+  - Probe head light, rotating tilted needle, switchable output and an extension UART terminal.
   - Tests are assigned to heads automatically and ordered for short travel.
   - Idle heads are parked out of the way.
 - **Camera-guided probing**
@@ -122,10 +123,12 @@ pad marked as a test point. Details are in [kicad_plugin/README.md](kicad_plugin
 | Reference boards | Board 1 (CAN node 9, DIP SW1-1 OFF) measures with gantries 1+2, board 2 (node 10, SW1-1 ON) with gantries 3+4. Each has a REF contact and METER HI/LO jacks |
 
 The host protocol is described in [docs/PROTOCOL.md](docs/PROTOCOL.md).
-*Settings ▸ Firmware…* updates the main controller (STM32 ROM bootloader over
-USB) and the gantries and reference boards (over CAN). Probe heads are listed
-too; they have no bootloader and are flashed over SWD. See
-[docs/FIRMWARE_UPDATE.md](docs/FIRMWARE_UPDATE.md).
+*Settings ▸ Firmware…* lists every board with its firmware version and
+updates the main controller (STM32 ROM bootloader over USB) and the gantries,
+probe heads and reference boards (over CAN); the main controller's
+production data (serial number) is never erased. See
+[docs/FIRMWARE_UPDATE.md](docs/FIRMWARE_UPDATE.md). *? ▸ Machine diagnostics…*
+runs the controller self-test and lists its CAN nodes.
 
 ## Automation: API and headless mode
 
