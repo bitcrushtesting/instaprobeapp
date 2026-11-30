@@ -15,6 +15,11 @@
 #include <QNetworkReply>
 
 #include "appcontroller.h"
+#include "logmodel.h"
+#include "updatechecker.h"
+#include "telemetry.h"
+#include <QDir>
+#include <QUuid>
 #include "control.qpb.h"
 #include "ip_frame.h"
 #include "protocol.h"
@@ -58,6 +63,7 @@ class TestSimulation : public QObject
     void apiControlsTestRun();
     void twoReferenceBoards();
     void firmwareDiscovery();
+    void telemetryNeedsConsent();
 
    private:
     bool waitIdle(int timeoutMs = 20000);
@@ -767,6 +773,114 @@ void TestSimulation::firmwareDiscovery()
     QCOMPARE(finished.count(), 1);
     QCOMPARE(finished.last().first().toBool(), false);
     QVERIFY(!u->busy());
+}
+
+// Usage statistics and problem reports: nothing without consent, only the
+// documented fields, and the user's home folder never leaves the PC.
+void TestSimulation::telemetryNeedsConsent()
+{
+    QList<QJsonObject> usage, reports;
+    QHttpServer server;
+    server.route(QStringLiteral("/v1/usage"), QHttpServerRequest::Method::Post, [&](const QHttpServerRequest &req) {
+        usage.append(QJsonDocument::fromJson(req.body()).object());
+        return QHttpServerResponse(QHttpServerResponse::StatusCode::NoContent);
+    });
+    server.route(QStringLiteral("/v1/reports"), QHttpServerRequest::Method::Post, [&](const QHttpServerRequest &req) {
+        reports.append(QJsonDocument::fromJson(req.body()).object());
+        return QHttpServerResponse(QHttpServerResponse::StatusCode::Created);
+    });
+    auto *tcp = new QTcpServer();
+    QVERIFY(tcp->listen(QHostAddress::LocalHost) && server.bind(tcp));
+
+    QSettings().remove(QStringLiteral("privacy"));
+    QSettings().remove(QStringLiteral("usage"));
+    LogModel log;
+    UpdateChecker updates(QStringLiteral("0.2.0"));
+    Telemetry t(&log, app->settings(), &updates, QStringLiteral("0.2.0"));
+    t.setEndpoint(QUrl(QStringLiteral("http://127.0.0.1:%1/v1").arg(tcp->serverPort())));
+
+    // Fresh install: asks first, everything off, nothing counted or sent.
+    QVERIFY(t.consentNeeded());
+    QVERIFY(!t.usageEnabled());
+    QVERIFY(!updates.autoCheck());
+    t.count(QStringLiteral("runsTest"));
+    t.sendUsage(true);
+    QTest::qWait(300);
+    QVERIFY(usage.isEmpty());
+    QVERIFY(t.usagePayload().value(QStringLiteral("counters")).toObject().isEmpty());
+
+    // Consent to usage statistics only.
+    t.setConsent(false, true, false);
+    QVERIFY(!t.consentNeeded());
+    QVERIFY(!updates.autoCheck());
+    const QString id = t.usagePayload().value(QStringLiteral("installId")).toString();
+    QVERIFY(!QUuid::fromString(id).isNull());
+    t.count(QStringLiteral("runsTest"), 3);
+    t.count(QStringLiteral("verdictPass"), 2);
+    t.count(QStringLiteral("boardName"));  // not a known counter: ignored
+    t.sendUsage(false);                    // first batch not due yet (period just started)
+    QTest::qWait(300);
+    QVERIFY(usage.isEmpty());
+    t.sendUsage(true);
+    QTRY_COMPARE(usage.size(), 1);
+    const QJsonObject u = usage.first();
+    QCOMPARE(u.value(QStringLiteral("installId")).toString(), id);
+    const QJsonObject counters = u.value(QStringLiteral("counters")).toObject();
+    QCOMPARE(counters.keys(), (QStringList{QStringLiteral("runsTest"), QStringLiteral("verdictPass")}));
+    QCOMPARE(counters.value(QStringLiteral("runsTest")).toInt(), 3);
+    const QStringList topLevel = u.keys();
+    QCOMPARE(QSet<QString>(topLevel.cbegin(), topLevel.cend()),
+             (QSet<QString>{QStringLiteral("schema"), QStringLiteral("installId"), QStringLiteral("periodStart"),
+                            QStringLiteral("periodEnd"), QStringLiteral("environment"), QStringLiteral("setup"),
+                            QStringLiteral("counters")}));
+    QTRY_VERIFY(t.usagePayload().value(QStringLiteral("counters")).toObject().isEmpty());  // reset after sending
+
+    // Problem report: home folder redacted, contact only if given.
+    log.add(LogModel::Info, QStringLiteral("Opened %1/boards/x.ipp").arg(QDir::homePath()));
+    QSignalSpy finished(&t, &Telemetry::reportFinished);
+    t.sendReport(QStringLiteral("probe 2 does not home"), QString(), true, true, false);
+    QTRY_COMPARE(finished.count(), 1);
+    QVERIFY(finished.first().first().toBool());
+    QCOMPARE(reports.size(), 1);
+    const QJsonObject r = reports.first();
+    QCOMPARE(r.value(QStringLiteral("kind")).toString(), QStringLiteral("problem"));
+    QVERIFY(!r.contains(QStringLiteral("contact")));
+    const QString logText = QJsonDocument(r.value(QStringLiteral("log")).toArray()).toJson();
+    QVERIFY(logText.contains(QLatin1String("~/boards/x.ipp")));
+    QVERIFY(!logText.contains(QDir::homePath()));
+    QVERIFY(!QJsonDocument(t.reportPayload({}, {}, false, false, false)).toJson().contains("\"log\""));
+
+    // Withdrawing consent deletes the id and the counters.
+    t.count(QStringLiteral("runsLearn"));
+    t.setUsageEnabled(false);
+    QVERIFY(t.usagePayload().value(QStringLiteral("installId")).toString().isEmpty());
+    QVERIFY(QSettings().value(QStringLiteral("usage/installId")).toString().isEmpty());
+    t.sendUsage(true);
+    QTest::qWait(300);
+    QCOMPARE(usage.size(), 1);
+
+    // Crash detection: a session that never ended is reported, with its log.
+    {
+        LogModel crashedLog;
+        Telemetry crashed(&crashedLog, app->settings(), nullptr, QStringLiteral("0.2.0"));
+        crashed.startSession();
+        crashedLog.add(LogModel::Error, QStringLiteral("last words"));
+        QVERIFY(!crashed.previousSessionCrashed());
+        // no endSession(): as if the process died here
+    }
+    LogModel nextLog;
+    Telemetry next(&nextLog, app->settings(), nullptr, QStringLiteral("0.2.0"));
+    next.startSession();
+    QVERIFY(next.previousSessionCrashed());
+    const QJsonObject crashReport = next.reportPayload({}, {}, true, false, true);
+    QCOMPARE(crashReport.value(QStringLiteral("kind")).toString(), QStringLiteral("crash"));
+    QVERIFY(QJsonDocument(crashReport.value(QStringLiteral("log")).toArray()).toJson().contains("last words"));
+    next.endSession();
+    LogModel cleanLog;
+    Telemetry clean(&cleanLog, app->settings(), nullptr, QStringLiteral("0.2.0"));
+    clean.startSession();
+    QVERIFY(!clean.previousSessionCrashed());
+    clean.endSession();
 }
 
 QTEST_MAIN(TestSimulation)

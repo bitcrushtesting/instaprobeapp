@@ -714,6 +714,7 @@ void Machine::emergencyStop()
 {
     if (!m_link)
         return;
+    emit emergencyStopRequested();
     m_link->request(protocol::kGantryStop, {}, [this](const LinkReply &r) {
         if (!r.ok)
             emit error(QStringLiteral("STOP not acknowledged: %1").arg(r.message));

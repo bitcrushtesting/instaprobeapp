@@ -16,6 +16,8 @@ ToolBar {
     signal settingsClicked
     signal reportClicked
     signal helpClicked
+    signal reportProblemClicked
+    signal privacyClicked
 
     readonly property bool connected: App.machine.connected
 
@@ -68,10 +70,17 @@ ToolBar {
             onIconClicked: root.settingsClicked()
         }
         IconButton {
+            id: helpButton
             iconSize: 30
             iconSource: "qrc:/icons/orange/help-circle.svg"
-            tooltip: qsTr("Keyboard shortcuts (F1)")
-            onIconClicked: root.helpClicked()
+            tooltip: qsTr("Help")
+            onIconClicked: helpMenu.popup(helpButton, 0, helpButton.height)
+            Menu {
+                id: helpMenu
+                MenuItem { text: qsTr("Keyboard shortcuts (F1)"); onTriggered: root.helpClicked() }
+                MenuItem { text: qsTr("Report a problem…"); onTriggered: root.reportProblemClicked() }
+                MenuItem { text: qsTr("Privacy settings…"); onTriggered: root.privacyClicked() }
+            }
         }
         ToolSeparator {}
 

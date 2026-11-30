@@ -41,6 +41,8 @@ ApplicationWindow {
         onSettingsClicked: settingsDialog.open()
         onReportClicked: reportDialog.open()
         onHelpClicked: shortcutsDialog.open()
+        onReportProblemClicked: problemReportDialog.openFor(false)
+        onPrivacyClicked: settingsDialog.openTab(settingsDialog.privacyTab)
     }
 
     footer: FooterBar {
@@ -130,7 +132,25 @@ ApplicationWindow {
         enabled: footerBar.notificationsEnabled
     }
 
-    Component.onCompleted: App.updates.checkOnStartup()
+    // Network use starts only after the consent question has been answered.
+    // Deferred, so main.cpp can switch the prompts off (--screenshot) first.
+    Component.onCompleted: Qt.callLater(startup)
+    function startup() {
+        if (!App.startupPrompts)
+            return
+        if (App.telemetry.consentNeeded)
+            consentDialog.open()
+        else
+            afterConsent()
+    }
+    function afterConsent() {
+        App.updates.checkOnStartup()
+        App.telemetry.sendUsage(false)
+        if (App.telemetry.previousSessionCrashed && App.telemetry.crashOfferEnabled)
+            problemReportDialog.openFor(true)
+        else
+            App.telemetry.dismissCrash()
+    }
 
     Connections {
         target: App.machine
@@ -153,7 +173,9 @@ ApplicationWindow {
 
     ImportDialog { id: importDialog }
     AlignmentDialog { id: alignmentDialog; activeHead: root.activeHead; onActiveHeadSelected: (h) => root.activeHead = h }
-    SettingsDialog { id: settingsDialog }
+    SettingsDialog { id: settingsDialog; onReportProblemRequested: problemReportDialog.openFor(false) }
+    ConsentDialog { id: consentDialog; onAnswered: root.afterConsent() }
+    ProblemReportDialog { id: problemReportDialog }
 
     FileDialog {
         id: openProjectDialog

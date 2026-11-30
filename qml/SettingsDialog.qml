@@ -33,6 +33,13 @@ Popup {
 
     onAboutToShow: load()
 
+    signal reportProblemRequested()
+    readonly property int privacyTab: 4
+    function openTab(index) {
+        open()
+        bar.currentIndex = index
+    }
+
     FirmwareDialog { id: firmwareDialog }
 
     component Caption: Label { color: Theme.textDim; Layout.alignment: Qt.AlignRight }
@@ -63,6 +70,7 @@ Popup {
             TabButton { font.pixelSize: 15; text: qsTr("Heads") }
             TabButton { font.pixelSize: 15; text: qsTr("Tests") }
             TabButton { font.pixelSize: 15; text: qsTr("API") }
+            TabButton { font.pixelSize: 15; text: qsTr("Privacy") }
             TabButton { font.pixelSize: 15; text: qsTr("About") }
         }
 
@@ -343,6 +351,116 @@ Popup {
                 }
             }
 
+            // ---------------------------------------------------------- Privacy
+            ScrollView {
+                contentWidth: availableWidth
+                contentHeight: privacyContent.implicitHeight + privacyContent.y + 24
+                ColumnLayout {
+                    id: privacyContent
+                    width: parent.width - 40
+                    x: 20; y: 16
+                    spacing: 6
+
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        color: Theme.textDim
+                        text: qsTr("Instaprobe only uses the network for what you allow here. Changes apply at once.")
+                    }
+
+                    Switch {
+                        text: qsTr("Check for updates once a day")
+                        checked: App.updates.autoCheck
+                        onToggled: App.updates.autoCheck = checked
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8
+                        wrapMode: Text.WordWrap; font.pixelSize: 11; color: Theme.textDim
+                        text: qsTr("Asks GitHub for the latest release. Sends only the application version.")
+                    }
+
+                    Switch {
+                        visible: App.telemetry.configured
+                        text: qsTr("Send anonymous usage statistics")
+                        checked: App.telemetry.usageEnabled
+                        onToggled: App.telemetry.usageEnabled = checked
+                    }
+                    Label {
+                        visible: App.telemetry.configured
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8
+                        wrapMode: Text.WordWrap; font.pixelSize: 11; color: Theme.textDim
+                        text: qsTr("Once a day: counts of runs, verdicts and imports, the machine setup and the app and OS "
+                                 + "versions, with a random ID. Never board data, file names, serial numbers or results. "
+                                 + "Turning this off deletes the ID and the collected counts.")
+                    }
+                    RowLayout {
+                        visible: App.telemetry.configured && App.telemetry.usageEnabled
+                        Layout.leftMargin: 8
+                        Button {
+                            text: usagePreview.visible ? qsTr("Hide collected data") : qsTr("Show collected data")
+                            onClicked: {
+                                usagePreview.text = App.telemetry.usagePreview()
+                                usagePreview.visible = !usagePreview.visible
+                            }
+                        }
+                        Button {
+                            text: qsTr("Delete collected data")
+                            onClicked: {
+                                App.telemetry.clearUsageData()
+                                usagePreview.text = App.telemetry.usagePreview()
+                            }
+                        }
+                    }
+                    TextArea {
+                        id: usagePreview
+                        visible: false
+                        readOnly: true
+                        Layout.fillWidth: true
+                        font.family: Theme.monoFont
+                        font.pixelSize: 11
+                        wrapMode: TextEdit.Wrap
+                    }
+
+                    Switch {
+                        text: qsTr("Offer to send a problem report after a crash")
+                        checked: App.telemetry.crashOfferEnabled
+                        onToggled: App.telemetry.crashOfferEnabled = checked
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8
+                        wrapMode: Text.WordWrap; font.pixelSize: 11; color: Theme.textDim
+                        text: qsTr("You always see the report and decide whether to send it.")
+                    }
+
+                    RowLayout {
+                        Layout.topMargin: 12
+                        Button {
+                            text: qsTr("Report a problem…")
+                            onClicked: {
+                                root.close()
+                                root.reportProblemRequested()
+                            }
+                        }
+                        Button {
+                            text: qsTr("Privacy notice")
+                            onClicked: Qt.openUrlExternally("https://github.com/bitcrushtesting/instaprobeapp/blob/main/docs/PRIVACY.md")
+                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 8
+                        wrapMode: Text.WordWrap; font.pixelSize: 11; color: Theme.textDim
+                        text: (App.telemetry.consentDate.getTime()
+                               ? qsTr("Choices made on %1.").arg(App.telemetry.consentDate.toLocaleDateString(Qt.locale(), Locale.ShortFormat)) + " "
+                               : "")
+                              + qsTr("The session log is kept locally in %1.").arg(App.telemetry.logFile)
+                    }
+                }
+            }
+
             // ---------------------------------------------------------- About
             ScrollView {
                 contentWidth: availableWidth
@@ -383,11 +501,6 @@ Popup {
                     }
 
                     Label { text: qsTr("Updates"); font.bold: true; Layout.topMargin: 10 }
-                    Switch {
-                        text: qsTr("Check for updates automatically (once a day)")
-                        checked: App.updates.autoCheck
-                        onToggled: App.updates.autoCheck = checked
-                    }
                     RowLayout {
                         Button {
                             text: App.updates.checking ? qsTr("Checking…") : qsTr("Check now")

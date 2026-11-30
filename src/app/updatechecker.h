@@ -75,7 +75,7 @@ class UpdateChecker : public QObject
     QNetworkReply *m_reply = nullptr;
     QUrl m_url;
     QString m_current;
-    bool m_autoCheck = true;
+    bool m_autoCheck = false;
     bool m_available = false;
     QString m_latest;
     QUrl m_releaseUrl;

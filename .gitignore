@@ -10,3 +10,4 @@ __pycache__/
 *-backups/
 fp-info-cache
 .history/
+.cache/

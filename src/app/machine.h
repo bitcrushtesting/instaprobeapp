@@ -171,6 +171,7 @@ class Machine : public QObject
    signals:
     void connectedChanged();
     void availablePortsChanged();
+    void emergencyStopRequested();
     void searchingChanged();
     void autoConnectChanged();
     void searchFinished(bool found);

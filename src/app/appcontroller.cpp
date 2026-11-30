@@ -112,6 +112,30 @@ AppController::AppController(QObject *parent)
     connect(m_updater, &FirmwareUpdater::message, this, [this](int level, const QString &text) {
         logMessage(level, text);
     });
+
+    // Usage statistics (no-ops unless the user agreed; see Telemetry).
+    m_telemetry = new Telemetry(m_log, m_settings, m_updates, version(), this);
+    connect(m_machine, &Machine::connectedChanged, this, [this] {
+        if (m_machine->connected())
+            m_telemetry->count(m_machine->simulated() ? QStringLiteral("simulatorConnections")
+                                                      : QStringLiteral("hardwareConnections"));
+    });
+    connect(m_runner, &TestRunner::finished, this, [this](const QString &verdict) {
+        m_telemetry->count(m_runner->mode() == TestRunner::Learn ? QStringLiteral("runsLearn") : QStringLiteral("runsTest"));
+        if (verdict == QLatin1String("PASS"))
+            m_telemetry->count(QStringLiteral("verdictPass"));
+        else if (verdict == QLatin1String("FAIL"))
+            m_telemetry->count(QStringLiteral("verdictFail"));
+        else if (verdict == QLatin1String("ABORTED"))
+            m_telemetry->count(QStringLiteral("verdictAborted"));
+        m_telemetry->count(QStringLiteral("stepsRun"), m_runner->passCount() + m_runner->failCount() + m_runner->errorCount());
+    });
+    connect(m_api, &ApiServer::testPointsReceived, this, [this] { m_telemetry->count(QStringLiteral("importsKicadPlugin")); });
+    connect(m_updater, &FirmwareUpdater::finished, this, [this](bool ok) {
+        if (ok)
+            m_telemetry->count(QStringLiteral("firmwareUpdates"));
+    });
+    connect(m_machine, &Machine::emergencyStopRequested, this, [this] { m_telemetry->count(QStringLiteral("emergencyStops")); });
 }
 
 AppController::~AppController() = default;
@@ -260,6 +284,8 @@ bool AppController::importBoard(const QUrl &file, const QString &referenceFilter
         logMessage(LogModel::Info, w);
     loadTestPoints(r.points, path, QFileInfo(path).completeBaseName(),
                    QStringLiteral("%1 (%2)").arg(QFileInfo(path).fileName(), r.format));
+    m_telemetry->count(r.format == QLatin1String("IPC-D-356") ? QStringLiteral("importsIpcD356")
+                                                              : QStringLiteral("importsPositionFile"));
     return true;
 }
 
@@ -325,6 +351,7 @@ bool AppController::openProject(const QUrl &file)
     m_dirty = false;
     emit projectChanged();
     logMessage(LogModel::Info, tr("Opened %1: %2 test points, %3 tests").arg(m_projectName).arg(pts.size()).arg(steps.size()));
+    m_telemetry->count(QStringLiteral("projectsOpened"));
     return true;
 }
 
@@ -660,6 +687,7 @@ bool AppController::computeAlignment()
                    .arg(t.translation().y(), 0, 'f', 3)
                    .arg(rms, 0, 'f', 3)
                    .arg(m_alignmentRefs.size()));
+    m_telemetry->count(QStringLiteral("alignments"));
     setDirty();
     planTests();
     return true;

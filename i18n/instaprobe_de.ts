@@ -221,6 +221,57 @@
     </message>
 </context>
 <context>
+    <name>ConsentDialog</name>
+    <message>
+        <source>Your privacy</source>
+        <translation>Ihre Privatsphäre</translation>
+    </message>
+    <message>
+        <source>Instaprobe works fully offline. It can also use the network for the following, but only if you allow it. Nothing is sent until you choose.</source>
+        <translation>Instaprobe funktioniert vollständig offline. Für Folgendes kann es das Netzwerk nutzen, aber nur, wenn Sie es erlauben. Bis zu Ihrer Wahl wird nichts gesendet.</translation>
+    </message>
+    <message>
+        <source>Check for updates once a day</source>
+        <translation>Einmal täglich nach Updates suchen</translation>
+    </message>
+    <message>
+        <source>Asks GitHub for the latest release. Sends only the application version; GitHub sees your IP address.</source>
+        <translation>Fragt GitHub nach der neuesten Version. Gesendet wird nur die Programmversion; GitHub sieht Ihre IP-Adresse.</translation>
+    </message>
+    <message>
+        <source>Send anonymous usage statistics</source>
+        <translation>Anonyme Nutzungsstatistik senden</translation>
+    </message>
+    <message>
+        <source>Once a day: counts such as test runs, verdicts and imports, the machine setup (number of heads), and the app and OS versions, with a random ID. Never board data, file names, serial numbers or measurement results.</source>
+        <translation>Einmal täglich: Zähler wie Prüfläufe, Ergebnisse und Importe, der Maschinenaufbau (Anzahl der Prüfköpfe) sowie App- und Betriebssystemversion, mit einer zufälligen ID. Niemals Platinendaten, Dateinamen, Seriennummern oder Messergebnisse.</translation>
+    </message>
+    <message>
+        <source>Offer to send a problem report after a crash</source>
+        <translation>Nach einem Absturz anbieten, einen Fehlerbericht zu senden</translation>
+    </message>
+    <message>
+        <source>If Instaprobe did not exit properly, the next start shows the report it would send. You review it and decide whether to send it.</source>
+        <translation>Wurde Instaprobe nicht ordnungsgemäß beendet, zeigt der nächste Start den Bericht, der gesendet würde. Sie prüfen ihn und entscheiden, ob er gesendet wird.</translation>
+    </message>
+    <message>
+        <source>Change this at any time in Settings ▸ Privacy. &lt;a href=&quot;%1&quot;&gt;What exactly is sent&lt;/a&gt;</source>
+        <translation>Jederzeit änderbar unter Einstellungen ▸ Datenschutz. &lt;a href="%1"&gt;Was genau gesendet wird&lt;/a&gt;</translation>
+    </message>
+    <message>
+        <source>Decline all</source>
+        <translation>Alle ablehnen</translation>
+    </message>
+    <message>
+        <source>Save selection</source>
+        <translation>Auswahl speichern</translation>
+    </message>
+    <message>
+        <source>Allow all</source>
+        <translation>Alle erlauben</translation>
+    </message>
+</context>
+<context>
     <name>ControlPanel</name>
     <message>
         <source>Manual control</source>
@@ -651,8 +702,20 @@
         <translation>Einstellungen (Strg+,)</translation>
     </message>
     <message>
+        <source>Help</source>
+        <translation>Hilfe</translation>
+    </message>
+    <message>
         <source>Keyboard shortcuts (F1)</source>
         <translation>Tastenkürzel (F1)</translation>
+    </message>
+    <message>
+        <source>Report a problem…</source>
+        <translation>Problem melden…</translation>
+    </message>
+    <message>
+        <source>Privacy settings…</source>
+        <translation>Datenschutzeinstellungen…</translation>
     </message>
     <message>
         <source>Find the Instaprobe controller on the USB ports (Ctrl+K)</source>
@@ -1171,6 +1234,101 @@
     </message>
 </context>
 <context>
+    <name>ProblemReportDialog</name>
+    <message>
+        <source>Save problem report</source>
+        <translation>Fehlerbericht speichern</translation>
+    </message>
+    <message>
+        <source>Problem report (*.json)</source>
+        <translation>Fehlerbericht (*.json)</translation>
+    </message>
+    <message>
+        <source>Instaprobe did not exit properly</source>
+        <translation>Instaprobe wurde nicht ordnungsgemäß beendet</translation>
+    </message>
+    <message>
+        <source>Report a problem</source>
+        <translation>Problem melden</translation>
+    </message>
+    <message>
+        <source>The last session ended unexpectedly. Sending a report helps us fix the cause. Below is exactly what would be sent; nothing is sent unless you press Send.</source>
+        <translation>Die letzte Sitzung endete unerwartet. Ein Bericht hilft uns, die Ursache zu beheben. Unten steht genau, was gesendet würde; gesendet wird nur, wenn Sie „Senden“ drücken.</translation>
+    </message>
+    <message>
+        <source>Describe what happened and what you expected. Below is exactly what will be sent.</source>
+        <translation>Beschreiben Sie, was passiert ist und was Sie erwartet haben. Unten steht genau, was gesendet wird.</translation>
+    </message>
+    <message>
+        <source>What happened?</source>
+        <translation>Was ist passiert?</translation>
+    </message>
+    <message>
+        <source>Optional: what were you doing when it happened?</source>
+        <translation>Optional: Was haben Sie gerade gemacht?</translation>
+    </message>
+    <message>
+        <source>Steps, what you expected, what happened instead</source>
+        <translation>Schritte, was Sie erwartet haben, was stattdessen passiert ist</translation>
+    </message>
+    <message>
+        <source>Contact (optional)</source>
+        <translation>Kontakt (optional)</translation>
+    </message>
+    <message>
+        <source>E-mail address, if you would like an answer</source>
+        <translation>E-Mail-Adresse, falls Sie eine Antwort wünschen</translation>
+    </message>
+    <message>
+        <source>Attach the log of the crashed session (last 300 lines)</source>
+        <translation>Protokoll der abgestürzten Sitzung anhängen (letzte 300 Zeilen)</translation>
+    </message>
+    <message>
+        <source>Attach the application log (last 300 lines)</source>
+        <translation>Anwendungsprotokoll anhängen (letzte 300 Zeilen)</translation>
+    </message>
+    <message>
+        <source>The log can contain test point labels, net names and file names of your board. Your home folder is replaced by ~.</source>
+        <translation>Das Protokoll kann Testpunktbezeichnungen, Netznamen und Dateinamen Ihrer Platine enthalten. Ihr Benutzerordner wird durch ~ ersetzt.</translation>
+    </message>
+    <message>
+        <source>Attach the machine setup (heads, gantries, reference boards)</source>
+        <translation>Maschinenaufbau anhängen (Prüfköpfe, Gantrys, Referenzplatinen)</translation>
+    </message>
+    <message>
+        <source>Hide what will be sent</source>
+        <translation>Zu sendende Daten ausblenden</translation>
+    </message>
+    <message>
+        <source>Show what will be sent</source>
+        <translation>Zu sendende Daten anzeigen</translation>
+    </message>
+    <message>
+        <source>This build has no report server. Save the report to a file and send it to us.</source>
+        <translation>Diese Version hat keinen Berichtsserver. Speichern Sie den Bericht in einer Datei und schicken Sie ihn uns.</translation>
+    </message>
+    <message>
+        <source>Sending…</source>
+        <translation>Wird gesendet…</translation>
+    </message>
+    <message>
+        <source>Don&apos;t send</source>
+        <translation>Nicht senden</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Save to file…</source>
+        <translation>In Datei speichern…</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Senden</translation>
+    </message>
+</context>
+<context>
     <name>RunPanel</name>
     <message>
         <source>Test run</source>
@@ -1242,6 +1400,10 @@
     <message>
         <source>API</source>
         <translation>API</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <translation>Datenschutz</translation>
     </message>
     <message>
         <source>About</source>
@@ -1480,6 +1642,62 @@
         <translation>Das KiCad-Plugin „Send test points to Instaprobe“ überträgt Testpunkte aus dem Leiterplatteneditor über diese Schnittstelle. Sie nimmt nur Verbindungen von diesem Computer an. Änderungen an der API wirken sofort.</translation>
     </message>
     <message>
+        <source>Instaprobe only uses the network for what you allow here. Changes apply at once.</source>
+        <translation>Instaprobe nutzt das Netzwerk nur für das, was Sie hier erlauben. Änderungen gelten sofort.</translation>
+    </message>
+    <message>
+        <source>Check for updates once a day</source>
+        <translation>Einmal täglich nach Updates suchen</translation>
+    </message>
+    <message>
+        <source>Asks GitHub for the latest release. Sends only the application version.</source>
+        <translation>Fragt GitHub nach der neuesten Version. Gesendet wird nur die Programmversion.</translation>
+    </message>
+    <message>
+        <source>Send anonymous usage statistics</source>
+        <translation>Anonyme Nutzungsstatistik senden</translation>
+    </message>
+    <message>
+        <source>Once a day: counts of runs, verdicts and imports, the machine setup and the app and OS versions, with a random ID. Never board data, file names, serial numbers or results. Turning this off deletes the ID and the collected counts.</source>
+        <translation>Einmal täglich: Zähler für Prüfläufe, Ergebnisse und Importe, der Maschinenaufbau sowie App- und Betriebssystemversion, mit einer zufälligen ID. Niemals Platinendaten, Dateinamen, Seriennummern oder Ergebnisse. Ausschalten löscht die ID und die gesammelten Zähler.</translation>
+    </message>
+    <message>
+        <source>Hide collected data</source>
+        <translation>Gesammelte Daten ausblenden</translation>
+    </message>
+    <message>
+        <source>Show collected data</source>
+        <translation>Gesammelte Daten anzeigen</translation>
+    </message>
+    <message>
+        <source>Delete collected data</source>
+        <translation>Gesammelte Daten löschen</translation>
+    </message>
+    <message>
+        <source>Offer to send a problem report after a crash</source>
+        <translation>Nach einem Absturz anbieten, einen Fehlerbericht zu senden</translation>
+    </message>
+    <message>
+        <source>You always see the report and decide whether to send it.</source>
+        <translation>Sie sehen den Bericht immer und entscheiden, ob er gesendet wird.</translation>
+    </message>
+    <message>
+        <source>Report a problem…</source>
+        <translation>Problem melden…</translation>
+    </message>
+    <message>
+        <source>Privacy notice</source>
+        <translation>Datenschutzhinweis</translation>
+    </message>
+    <message>
+        <source>Choices made on %1.</source>
+        <translation>Auswahl getroffen am %1.</translation>
+    </message>
+    <message>
+        <source>The session log is kept locally in %1.</source>
+        <translation>Das Sitzungsprotokoll wird lokal gespeichert in %1.</translation>
+    </message>
+    <message>
         <source>&lt;h3&gt;Instaprobe %1&lt;/h3&gt;&lt;p&gt;Flying-probe in-circuit test control software.&lt;/p&gt;&lt;p&gt;Copyright © 2025-2026 Bitcrush QA FlexCo · &lt;a href=&quot;https://bitcrushtesting.com&quot;&gt;bitcrushtesting.com&lt;/a&gt;&lt;/p&gt;&lt;p&gt;This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.&lt;/p&gt;&lt;p&gt;This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details: &lt;a href=&quot;https://www.gnu.org/licenses/gpl-3.0.html&quot;&gt;gnu.org/licenses/gpl-3.0&lt;/a&gt;.&lt;/p&gt;</source>
         <translation>&lt;h3&gt;Instaprobe %1&lt;/h3&gt;&lt;p&gt;Steuerungssoftware für den Flying-Probe-In-Circuit-Tester.&lt;/p&gt;&lt;p&gt;Copyright © 2025-2026 Bitcrush QA FlexCo · &lt;a href=&quot;https://bitcrushtesting.com&quot;&gt;bitcrushtesting.com&lt;/a&gt;&lt;/p&gt;&lt;p&gt;Dieses Programm ist freie Software: Sie können es unter den Bedingungen der GNU General Public License, wie von der Free Software Foundation veröffentlicht, weitergeben und/oder modifizieren, entweder gemäß Version 3 der Lizenz oder (nach Ihrer Wahl) jeder neueren Version.&lt;/p&gt;&lt;p&gt;Dieses Programm wird in der Hoffnung verbreitet, dass es nützlich sein wird, jedoch OHNE JEDE GEWÄHRLEISTUNG; sogar ohne die implizite Gewährleistung der MARKTFÄHIGKEIT oder EIGNUNG FÜR EINEN BESTIMMTEN ZWECK. Einzelheiten finden Sie in der GNU General Public License (maßgeblich ist der englische Originaltext): &lt;a href=&quot;https://www.gnu.org/licenses/gpl-3.0.html&quot;&gt;gnu.org/licenses/gpl-3.0&lt;/a&gt;.&lt;/p&gt;</translation>
     </message>
@@ -1498,10 +1716,6 @@
     <message>
         <source>Updates</source>
         <translation>Aktualisierungen</translation>
-    </message>
-    <message>
-        <source>Check for updates automatically (once a day)</source>
-        <translation>Automatisch nach Aktualisierungen suchen (einmal täglich)</translation>
     </message>
     <message>
         <source>Checking…</source>
@@ -1565,6 +1779,29 @@
     <message>
         <source>Keyboard shortcuts</source>
         <translation>Tastenkürzel</translation>
+    </message>
+</context>
+<context>
+    <name>Telemetry</name>
+    <message>
+        <source>No report server is configured in this build; save the report to a file instead.</source>
+        <translation>In dieser Version ist kein Berichtsserver eingerichtet; speichern Sie den Bericht stattdessen in einer Datei.</translation>
+    </message>
+    <message>
+        <source>Thank you, the report was sent.</source>
+        <translation>Danke, der Bericht wurde gesendet.</translation>
+    </message>
+    <message>
+        <source>The report could not be sent: %1</source>
+        <translation>Der Bericht konnte nicht gesendet werden: %1</translation>
+    </message>
+    <message>
+        <source>Cannot write %1: %2</source>
+        <translation>%1 kann nicht geschrieben werden: %2</translation>
+    </message>
+    <message>
+        <source>Report saved to %1</source>
+        <translation>Bericht gespeichert unter %1</translation>
     </message>
 </context>
 <context>

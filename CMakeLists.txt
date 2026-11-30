@@ -13,6 +13,11 @@ option(INSTAPROBE_BUILD_TESTS "Build unit tests" ON)
 # Update check: GitHub "latest release" endpoint of the repository that publishes the app.
 set(INSTAPROBE_UPDATE_URL "https://api.github.com/repos/bitcrushtesting/instaprobeapp/releases/latest"
     CACHE STRING "Release API endpoint for the update check (empty disables it)")
+# Usage statistics and problem reports go to <url>/usage and <url>/reports
+# (docs/TELEMETRY.md), only with the user's consent. Empty: the app has no
+# report server; reports can still be saved to a file.
+set(INSTAPROBE_TELEMETRY_URL "https://bitcrushtesting.com/api/telemetry/v1"
+    CACHE STRING "Base URL for usage statistics and problem reports (empty = none)")
 
 # Svg: the icons are SVG; linking it makes deployment bundle the image plugin.
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Svg Network Quick QuickControls2 Multimedia SerialPort Protobuf HttpServer)
@@ -90,6 +95,7 @@ set(INSTAPROBE_APP_SOURCES
     src/app/testrunner.h src/app/testrunner.cpp
     src/app/apiserver.h src/app/apiserver.cpp
     src/app/updatechecker.h src/app/updatechecker.cpp
+    src/app/telemetry.h src/app/telemetry.cpp
     src/app/protocol.h
 )
 
@@ -142,6 +148,8 @@ qt_add_qml_module(appinstaprobe
         qml/AlignmentDialog.qml
         qml/SettingsDialog.qml
         qml/FirmwareDialog.qml
+        qml/ConsentDialog.qml
+        qml/ProblemReportDialog.qml
         qml/NumberField.qml
 )
 
@@ -178,7 +186,8 @@ set_target_properties(appinstaprobe PROPERTIES
 )
 target_compile_definitions(appinstaprobe PRIVATE
     INSTAPROBE_VERSION="${PROJECT_VERSION}"
-    INSTAPROBE_UPDATE_URL="${INSTAPROBE_UPDATE_URL}")
+    INSTAPROBE_UPDATE_URL="${INSTAPROBE_UPDATE_URL}"
+    INSTAPROBE_TELEMETRY_URL="${INSTAPROBE_TELEMETRY_URL}")
 
 target_link_libraries(appinstaprobe PRIVATE
     instaprobe_core

@@ -25,7 +25,8 @@ UpdateChecker::UpdateChecker(const QString &currentVersion, QObject *parent)
     m_url = QUrl(env.isEmpty() ? QStringLiteral(INSTAPROBE_UPDATE_URL) : QString::fromUtf8(env));
 
     QSettings s;
-    m_autoCheck = s.value(QStringLiteral("updates/autoCheck"), true).toBool();
+    // Off until the user agrees in the consent dialog (Telemetry::setConsent).
+    m_autoCheck = s.value(QStringLiteral("updates/autoCheck"), false).toBool();
     m_lastChecked = s.value(QStringLiteral("updates/lastChecked")).toDateTime();
 }
 

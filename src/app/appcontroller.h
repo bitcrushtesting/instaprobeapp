@@ -16,6 +16,7 @@
 #include "apiserver.h"
 #include "boardtransform.h"
 #include "firmwareupdater.h"
+#include "telemetry.h"
 #include "headcamera.h"
 #include "logmodel.h"
 #include "machine.h"
@@ -44,6 +45,9 @@ class AppController : public QObject
     Q_PROPERTY(LogModel *log READ log CONSTANT)
     Q_PROPERTY(ApiServer *api READ api CONSTANT)
     Q_PROPERTY(UpdateChecker *updates READ updates CONSTANT)
+    Q_PROPERTY(Telemetry *telemetry READ telemetry CONSTANT)
+    // false for --screenshot: no consent dialog, crash offer or update toast.
+    Q_PROPERTY(bool startupPrompts READ startupPrompts WRITE setStartupPrompts NOTIFY startupPromptsChanged)
     Q_PROPERTY(FirmwareUpdater *updater READ updater CONSTANT)
 
     Q_PROPERTY(QString projectName READ projectName NOTIFY projectChanged)
@@ -80,6 +84,15 @@ class AppController : public QObject
     LogModel *log() const { return m_log; }
     ApiServer *api() const { return m_api; }
     UpdateChecker *updates() const { return m_updates; }
+    Telemetry *telemetry() const { return m_telemetry; }
+    bool startupPrompts() const { return m_startupPrompts; }
+    void setStartupPrompts(bool on)
+    {
+        if (on != m_startupPrompts) {
+            m_startupPrompts = on;
+            emit startupPromptsChanged();
+        }
+    }
     FirmwareUpdater *updater() const { return m_updater; }
 
     QString projectName() const { return m_projectName; }
@@ -151,6 +164,7 @@ class AppController : public QObject
     Q_INVOKABLE void logMessage(int level, const QString &text);
 
    signals:
+    void startupPromptsChanged();
     void projectChanged();
     void boardChanged();
     void resultsChanged();
@@ -178,6 +192,8 @@ class AppController : public QObject
     TestRunner *m_runner;
     ApiServer *m_api;
     UpdateChecker *m_updates;
+    Telemetry *m_telemetry = nullptr;
+    bool m_startupPrompts = true;
     FirmwareUpdater *m_updater;
     std::array<HeadCamera *, instaprobe::kMaxHeads> m_cameras{};
 

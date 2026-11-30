@@ -56,8 +56,11 @@ Get the latest release from the [Releases page](https://github.com/bitcrushtesti
 | Linux x86_64 | `Instaprobe-<version>-linux-x86_64.AppImage` or `.tar.gz` |
 | KiCad 9+ plugin | `instaprobe-kicad-plugin-<version>.zip` |
 
-The app checks once a day whether a newer release exists. Turn this off in
-*Settings ▸ About*.
+On the first start the app asks whether it may check for updates, send
+anonymous usage statistics, and offer a problem report after a crash. Each is
+off until you allow it; change it in *Settings ▸ Privacy*. Details:
+[docs/PRIVACY.md](docs/PRIVACY.md). Problems can be reported from
+*? ▸ Report a problem…*.
 
 > The packages aren't code-signed yet. **Windows** SmartScreen asks for
 > confirmation on first start (*More info ▸ Run anyway*). On **macOS**,
@@ -207,7 +210,7 @@ Tags like `vx.y.z-rc1` become pre-releases. The update check ignores those.
 | `kicad_plugin/` | KiCad 9+ plugin |
 | `external/common/` | Sources shared with the firmware (frame codec, CAN protocol) |
 | `packaging/` | Icons, desktop integration, AppImage script, licence-notice generator |
-| `docs/` | Protocol, API, FT230X set-up, packaging |
+| `docs/` | Protocol, API, FT230X set-up, packaging, privacy and telemetry endpoint |
 | `examples/` | Golden reference board (KiCad project and exports), used for machine checks and by the tests |
 | `tests/` | Test suites |
 

@@ -94,6 +94,10 @@ bool openFile(AppController *c, const QCommandLineParser &p)
 int runHeadless(QGuiApplication &app, const QCommandLineParser &p, const Options &o)
 {
     AppController controller;
+    // Headless runs never ask for consent, so they send nothing; the session
+    // log file and crash marker are still kept locally.
+    controller.telemetry()->startSession();
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, controller.telemetry(), &Telemetry::endSession);
     // The log is the console output.
     QObject::connect(controller.log(), &LogModel::added, &app, [](int level, const QString &text) {
         static const char *names[] = {"INFO ", "WARN ", "ERROR"};
@@ -132,7 +136,8 @@ int runHeadless(QGuiApplication &app, const QCommandLineParser &p, const Options
                                    : verdict == QLatin1String("FAIL")                                     ? ExitFail
                                                                                                           : ExitAborted);
         });
-        auto start = [runner, learn, &p, &o] {
+        auto start = [runner, learn, &p, &o, &controller] {
+            controller.telemetry()->count(QStringLiteral("headlessRuns"));
             runner->setMode(learn ? TestRunner::Learn : TestRunner::Test);
             runner->setSerialNumber(p.value(o.serial));
             runner->start();
@@ -217,11 +222,19 @@ int main(int argc, char *argv[])
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
+    // Created before the UI, so the session log and crash marker cover
+    // everything and Main.qml sees startupPrompts as configured here.
+    auto *controller = engine.singletonInstance<AppController *>("Instaprobe", "App");
+    if (controller) {
+        controller->setStartupPrompts(!parser.isSet(o.screenshot));
+        controller->telemetry()->startSession();
+        QObject::connect(&app, &QCoreApplication::aboutToQuit, controller->telemetry(), &Telemetry::endSession);
+    }
     engine.loadFromModule("Instaprobe", "Main");
     if (engine.rootObjects().isEmpty())
         return -1;
 
-    if (auto *controller = engine.singletonInstance<AppController *>("Instaprobe", "App")) {
+    if (controller) {
         connectMachine(controller, parser, o);
         openFile(controller, parser);
     }
